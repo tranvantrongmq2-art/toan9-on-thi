@@ -1881,262 +1881,332 @@ const WORKSHEET_VIBRANT_CSS = `
   }
 
   /* =====================================================
-     TỐI ƯU MÀN HÌNH ĐIỆN THOẠI 9:16 (DỌC) — TO, RÕ, VỪA KHÍT
+     CO GIÃN TỰ ĐỘNG VỪA KHÍT MỌI MÀN HÌNH (clamp + dvh)
      ===================================================== */
-  @media (max-width: 640px) {
-    html, body {
-      width: 100% !important;
-      max-width: 100vw !important;
-      overflow-x: hidden !important;
-      margin: 0 !important;
-    }
-    body {
-      min-height: 100dvh !important;
-      display: flex !important;
-      flex-direction: column !important;
-    }
-    main {
-      width: 100% !important;
-      max-width: 100% !important;
-      flex: 1 1 auto !important;
-      display: flex !important;
-      flex-direction: column !important;
-      gap: 8px !important;
-      padding: 8px 8px calc(108px + env(safe-area-inset-bottom, 0px)) !important;
-      margin: 0 !important;
-      box-sizing: border-box !important;
-    }
-    main > * {
-      margin-top: 0 !important;
-      margin-bottom: 0 !important;
-    }
+  html, body {
+    width: 100% !important;
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+    margin: 0 !important;
+  }
+  body {
+    min-height: 100dvh !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  html body main {
+    width: 100% !important;
+    max-width: min(100%, 760px) !important;
+    flex: 0 0 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: clamp(6px, 1.2dvh, 12px) !important;
+    margin: 0 auto !important;
+    box-sizing: border-box !important;
+  }
+  html body main > * {
+    margin-top: 0 !important;
+    margin-bottom: 0 !important;
+  }
 
-    /* Panel trên: Bảng chấm & giải thích / Bài trình bày */
-    #notebookPanel {
-      flex: 0 0 auto !important;
+  /* Bảng chấm & giải thích: bám đỉnh, chiều cao co giãn mượt theo dvh */
+  html body #notebookPanel {
+    flex: 0 0 auto !important;
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 20 !important;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16) !important;
+  }
+  html body #notebookTitle {
+    font-size: clamp(13px, 3.4vw, 15.5px) !important;
+    line-height: 1.25 !important;
+  }
+  html body #notebookStatus {
+    font-size: clamp(11px, 2.8vw, 12.5px) !important;
+    padding: 3px 10px !important;
+  }
+  html body #notebookBody {
+    height: clamp(115px, 22dvh, 230px) !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding: clamp(8px, 1.4dvh, 12px) clamp(10px, 2.8vw, 14px) !important;
+    font-size: clamp(14px, 3.6vw, 16px) !important;
+    line-height: 1.48 !important;
+  }
+
+  /* Khung câu hỏi: co giãn đúng nội dung để thanh điều hướng luôn gắn sát đáy */
+  html body main > section {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+  html body main > section > div:nth-child(2) {
+    padding: clamp(8px, 1.4dvh, 12px) clamp(10px, 2.6vw, 14px) !important;
+    gap: clamp(6px, 1.1dvh, 10px) !important;
+    flex: 0 0 auto !important;
+  }
+  html body #probTag,
+  html body #probPoints,
+  html body #probTopic,
+  html body #levelBadge {
+    font-size: clamp(11px, 2.9vw, 12.5px) !important;
+    padding: 3px clamp(7px, 2vw, 10px) !important;
+  }
+  html body #probStem {
+    font-size: clamp(15.5px, 4.1vw, 18.5px) !important;
+    line-height: 1.45 !important;
+    padding: clamp(9px, 1.5dvh, 14px) clamp(10px, 2.8vw, 16px) !important;
+    border-radius: 14px !important;
+  }
+  html body #probStem .math,
+  html body #notebookBody .math,
+  html body .mcq-opt-btn .math {
+    font-size: 1.08em !important;
+  }
+  html body #probDiagramWrap {
+    max-width: min(100%, 310px) !important;
+    width: auto !important;
+    padding: 6px !important;
+    margin: 0 auto !important;
+  }
+  html body #probDiagramWrap svg {
+    max-height: clamp(130px, 24dvh, 220px) !important;
+    width: auto !important;
+    max-width: 100% !important;
+    height: auto !important;
+  }
+
+  /* Khu vực đáp án / tự luận điền khuyết */
+  html body #interactivePanel {
+    flex: 0 0 auto !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+    gap: clamp(8px, 1.3dvh, 12px) !important;
+    padding: clamp(9px, 1.5dvh, 14px) clamp(10px, 2.6vw, 14px) !important;
+  }
+  html body #interactivePanel > .grid {
+    gap: clamp(7px, 1.2dvh, 10px) !important;
+  }
+  html body #interactivePanel .mcq-opt-btn {
+    min-height: clamp(46px, 6.8dvh, 60px) !important;
+    padding: clamp(8px, 1.2dvh, 12px) clamp(9px, 2.4vw, 14px) !important;
+    border-radius: 14px !important;
+    gap: clamp(8px, 2vw, 12px) !important;
+  }
+  html body #interactivePanel .mcq-opt-btn > span:first-child {
+    width: clamp(30px, 7.6vw, 36px) !important;
+    height: clamp(30px, 7.6vw, 36px) !important;
+    border-radius: 10px !important;
+    font-size: clamp(13.5px, 3.5vw, 16px) !important;
+    flex-shrink: 0 !important;
+  }
+  html body #interactivePanel .mcq-opt-btn > span:last-child {
+    font-size: clamp(14.5px, 3.9vw, 17px) !important;
+    line-height: 1.35 !important;
+    font-weight: 600 !important;
+  }
+  html body #interactivePanel > div:last-child {
+    padding-top: clamp(6px, 1.1dvh, 10px) !important;
+    gap: 8px !important;
+    font-size: clamp(12.5px, 3.1vw, 14px) !important;
+  }
+  html body #interactivePanel > div:last-child > span {
+    font-size: clamp(12.5px, 3.1vw, 14px) !important;
+  }
+  html body #btnMcqNextInline,
+  html body #btnSwitchToEssay,
+  html body #btnEssayNextAfterFill,
+  html body #btnSubmitMcqExam,
+  html body #btnRetryMcqExam,
+  html body #btnCheckFill,
+  html body #btnFillHint,
+  html body #btnFillReveal {
+    min-height: clamp(36px, 5.2dvh, 42px) !important;
+    padding: 7px clamp(12px, 3.2vw, 16px) !important;
+    font-size: clamp(13px, 3.4vw, 14.5px) !important;
+    border-radius: 11px !important;
+  }
+  html body .blank-input {
+    min-height: clamp(34px, 5dvh, 40px) !important;
+    min-width: clamp(58px, 16vw, 80px) !important;
+    width: clamp(84px, 24vw, 114px) !important;
+    font-size: clamp(14.5px, 3.8vw, 17px) !important;
+    padding: 4px 8px !important;
+  }
+
+  /* Thanh điều hướng gắn sát đáy khung câu hỏi (chạy theo chiều cao câu hỏi) */
+  html body footer {
+    position: static !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+    padding-bottom: 0 !important;
+    border-top: 2px solid #c7d2fe !important;
+    border-image: none !important;
+    box-shadow: none !important;
+  }
+  html body footer > div:first-child > div {
+    padding: 6px 8px !important;
+    gap: 5px !important;
+  }
+  html body #btnPrevProb {
+    min-width: clamp(34px, 8.8vw, 40px) !important;
+    min-height: clamp(34px, 4.8dvh, 38px) !important;
+    font-size: clamp(14px, 3.8vw, 16px) !important;
+    border-radius: 9px !important;
+  }
+  html body #problemNav {
+    gap: 5px !important;
+  }
+  html body #problemNav button {
+    min-height: clamp(34px, 4.8dvh, 38px) !important;
+    min-width: clamp(38px, 9.8vw, 44px) !important;
+    padding: 5px 8px !important;
+    font-size: clamp(12px, 3.1vw, 13.5px) !important;
+    border-radius: 9px !important;
+  }
+  html body #btnNextProb {
+    min-height: clamp(34px, 4.8dvh, 38px) !important;
+    padding: 5px clamp(10px, 2.8vw, 14px) !important;
+    font-size: clamp(12.5px, 3.2vw, 14px) !important;
+    border-radius: 9px !important;
+  }
+  html body footer > div:last-child {
+    padding: 7px 8px 8px !important;
+    gap: 5px !important;
+    flex-wrap: nowrap !important;
+    box-sizing: border-box !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  html body #btnPartMcq,
+  html body #btnPartEssay {
+    min-height: clamp(35px, 5dvh, 40px) !important;
+    padding: 5px clamp(6px, 2vw, 10px) !important;
+    font-size: clamp(11.5px, 3vw, 13px) !important;
+    border-radius: 9px !important;
+    gap: 4px !important;
+  }
+  html body #mcqProgressBadge,
+  html body #essayProgressBadge {
+    font-size: clamp(10px, 2.6vw, 11.5px) !important;
+    padding: 1px 5px !important;
+  }
+  html body #streakBadge,
+  html body footer .bg-amber-50 {
+    min-height: clamp(35px, 5dvh, 40px) !important;
+    padding: 4px 8px !important;
+    font-size: 12.5px !important;
+    border-radius: 9px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+  }
+  html body #btnChooseMethod,
+  html body #btnReport {
+    min-height: clamp(35px, 5dvh, 40px) !important;
+    padding: 5px clamp(8px, 2.4vw, 12px) !important;
+    font-size: clamp(11.5px, 3vw, 13px) !important;
+    border-radius: 9px !important;
+    gap: 3px !important;
+    white-space: nowrap !important;
+  }
+  html body #btnSound,
+  html body #btnResetAll {
+    width: clamp(34px, 8.8vw, 40px) !important;
+    height: clamp(34px, 8.8vw, 40px) !important;
+    min-width: clamp(34px, 8.8vw, 40px) !important;
+    font-size: clamp(15px, 4vw, 17px) !important;
+    border-radius: 9px !important;
+  }
+  html body #btnMethodA,
+  html body #btnMethodB {
+    min-height: 32px !important;
+    padding: 4px 10px !important;
+    font-size: 12.5px !important;
+  }
+  html body #toast {
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+    font-size: clamp(13px, 3.3vw, 14.5px) !important;
+    padding: 10px 16px !important;
+  }
+
+  /* Điện thoại dọc (<= 640px): bảng chấm tràn full mép trên, khung đề lề mảnh 8px */
+  @media (max-width: 640px) {
+    html body main {
+      padding: 0 0 calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+    }
+    html body #notebookPanel {
+      width: 100% !important;
+      margin: 0 !important;
+      border-radius: 0 0 18px 18px !important;
+      border-top: 0 !important;
+      border-left: 0 !important;
+      border-right: 0 !important;
+    }
+    html body #notebookPanel > div:first-child {
+      padding: calc(env(safe-area-inset-top, 0px) + 8px) 12px 8px !important;
+      border-radius: 0 !important;
+    }
+    html body main > section {
+      margin: 0 8px !important;
+      width: auto !important;
       border-radius: 18px !important;
     }
-    #notebookPanel > div:first-child {
-      padding: 8px 12px !important;
-    }
-    #notebookTitle {
-      font-size: 14px !important;
-      line-height: 1.25 !important;
-    }
-    #notebookStatus {
-      font-size: 12px !important;
-      padding: 3px 10px !important;
-    }
-    #notebookBody {
-      height: 21dvh !important;
-      min-height: 128px !important;
-      max-height: 26dvh !important;
-      padding: 10px 12px !important;
-      font-size: 15.5px !important;
-      line-height: 1.5 !important;
-    }
+  }
 
-    /* Panel chính: kéo dài vừa khít phần màn hình còn lại */
-    main > section {
-      flex: 1 1 auto !important;
-      display: flex !important;
-      flex-direction: column !important;
+  /* Máy tính bảng & PC (>= 641px): thoáng đẹp, căn giữa vừa mắt */
+  @media (min-width: 641px) {
+    html body main {
+      padding: 12px 16px 20px !important;
+    }
+    html body #notebookPanel {
       border-radius: 20px !important;
     }
-    main > section > div:nth-child(2) {
-      padding: 10px 12px 10px !important;
-      gap: 8px !important;
-      flex: 0 0 auto !important;
+    html body #notebookBody {
+      height: clamp(145px, 24dvh, 240px) !important;
     }
-    #probTag, #probPoints, #probTopic, #levelBadge {
-      font-size: 12px !important;
-      padding: 3px 9px !important;
+    html body main > section {
+      border-radius: 22px !important;
     }
-    #probStem {
-      font-size: 17.5px !important;
-      line-height: 1.45 !important;
-      padding: 11px 12px !important;
-      border-radius: 14px !important;
-    }
-    #probStem .math, #notebookBody .math, .mcq-opt-btn .math {
-      font-size: 1.1em !important;
-    }
-    #probDiagramWrap {
-      max-width: 290px !important;
-      width: 100% !important;
-      padding: 6px !important;
-      margin: 0 auto !important;
-    }
+  }
 
-    /* Khu vực chọn đáp án / điền khuyết */
-    #interactivePanel {
-      flex: 1 1 auto !important;
-      display: flex !important;
-      flex-direction: column !important;
-      justify-content: space-between !important;
-      gap: 10px !important;
-      padding: 12px !important;
-    }
-    #interactivePanel > .grid {
-      gap: 10px !important;
-    }
-    #interactivePanel .mcq-opt-btn {
-      min-height: 56px !important;
-      padding: 11px 12px !important;
-      border-radius: 15px !important;
-      gap: 10px !important;
-    }
-    #interactivePanel .mcq-opt-btn > span:first-child {
-      width: 34px !important;
-      height: 34px !important;
-      border-radius: 10px !important;
-      font-size: 15.5px !important;
-      flex-shrink: 0 !important;
-    }
-    #interactivePanel .mcq-opt-btn > span:last-child {
-      font-size: 16.5px !important;
-      line-height: 1.35 !important;
-      font-weight: 600 !important;
-    }
-    #interactivePanel > div:last-child {
-      padding-top: 10px !important;
-      gap: 8px !important;
-      font-size: 13px !important;
-    }
-    #interactivePanel > div:last-child > span {
-      font-size: 13px !important;
-    }
-    #btnMcqNextInline, #btnSwitchToEssay, #btnEssayNextAfterFill, #btnSubmitMcqExam, #btnRetryMcqExam {
-      min-height: 42px !important;
-      padding: 8px 16px !important;
-      font-size: 14.5px !important;
-      border-radius: 12px !important;
-    }
+  /* Điện thoại hẹp (<= 460px): ẩn badge chuỗi đúng để hàng nút dưới cùng vừa khít 1 hàng */
+  @media (max-width: 460px) {
+    html body #streakBadge,
+    html body footer .bg-amber-50 { display: none !important; }
+    html body footer > div:last-child { padding: 7px 6px 8px !important; gap: 4px !important; }
+  }
 
-    /* Tự luận điền khuyết to rõ */
-    .blank-input {
-      min-height: 38px !important;
-      min-width: 66px !important;
-      width: 104px !important;
-      font-size: 16.5px !important;
-      padding: 4px 8px !important;
-    }
-    #btnCheckFill, #btnFillHint, #btnFillReveal {
-      min-height: 42px !important;
-      padding: 8px 14px !important;
-      font-size: 14.5px !important;
-      border-radius: 12px !important;
-    }
+  /* Điện thoại rất nhỏ (<= 390px): nén nhẹ khoảng cách ngang, không tràn màn */
+  @media (max-width: 390px) {
+    html body footer > div:last-child { padding: 6px 5px 7px !important; gap: 3px !important; }
+    html body #mcqProgressBadge,
+    html body #essayProgressBadge { padding: 1px 4px !important; }
+  }
 
-    /* Thanh điều hướng & các nút dưới cùng: TO, DỄ BẤM, KHÔNG TRÀN */
-    footer {
-      width: 100% !important;
-      max-width: 100vw !important;
-      overflow-x: hidden !important;
-      padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+  /* Màn hình thấp / điện thoại xoay ngang (<= 580px chiều cao) */
+  @media (max-height: 580px) {
+    html body #notebookBody {
+      height: clamp(88px, 19dvh, 130px) !important;
+      padding: 6px 10px !important;
     }
-    footer > div:first-child > div {
-      padding: 6px 8px !important;
+    html body main > section > div:nth-child(2) {
+      padding: 6px 10px !important;
       gap: 6px !important;
     }
-    #btnPrevProb {
-      min-width: 38px !important;
-      min-height: 36px !important;
-      font-size: 16px !important;
-      border-radius: 9px !important;
+    html body #probDiagramWrap svg {
+      max-height: 120px !important;
     }
-    #problemNav {
-      gap: 5px !important;
+    html body #interactivePanel {
+      padding: 8px 10px !important;
+      gap: 6px !important;
     }
-    #problemNav button {
-      min-height: 36px !important;
-      min-width: 42px !important;
-      padding: 6px 9px !important;
-      font-size: 13px !important;
-      border-radius: 9px !important;
-    }
-    #btnNextProb {
-      min-height: 36px !important;
-      padding: 6px 13px !important;
-      font-size: 13.5px !important;
-      border-radius: 9px !important;
-    }
-
-    /* Hàng nút chức năng dưới cùng */
-    footer > div:last-child {
-      padding: 7px 8px 8px !important;
-      gap: 5px !important;
-      flex-wrap: nowrap !important;
-      box-sizing: border-box !important;
-      width: 100% !important;
-      max-width: 100% !important;
-    }
-    #btnPartMcq, #btnPartEssay {
-      min-height: 38px !important;
-      padding: 5px 8px !important;
-      font-size: 12.5px !important;
-      border-radius: 9px !important;
-      gap: 4px !important;
-    }
-    #mcqProgressBadge, #essayProgressBadge {
-      font-size: 11px !important;
-      padding: 1px 5px !important;
-    }
-    #streakBadge, footer .bg-amber-50 {
-      min-height: 38px !important;
-      padding: 4px 7px !important;
-      font-size: 12.5px !important;
-      border-radius: 9px !important;
-      display: inline-flex !important;
-      align-items: center !important;
-    }
-    #btnChooseMethod, #btnReport {
-      min-height: 38px !important;
+    html body #interactivePanel .mcq-opt-btn {
+      min-height: 40px !important;
       padding: 6px 10px !important;
-      font-size: 12.5px !important;
-      border-radius: 9px !important;
-      gap: 3px !important;
-      white-space: nowrap !important;
     }
-    #btnSound, #btnResetAll {
-      width: 38px !important;
-      height: 38px !important;
-      min-width: 38px !important;
-      font-size: 17px !important;
-      border-radius: 9px !important;
-    }
-    #toast {
-      bottom: calc(108px + env(safe-area-inset-bottom, 0px)) !important;
-      font-size: 14px !important;
-      padding: 10px 16px !important;
-    }
-    #btnMethodA, #btnMethodB {
-      min-height: 32px !important;
-      padding: 4px 10px !important;
-      font-size: 12.5px !important;
-    }
-  }
-
-  /* Ẩn chuỗi đúng trên điện thoại <= 460px để hàng nút dưới cùng luôn to rõ, 1 hàng, không tràn ngang */
-  @media (max-width: 460px) {
-    #streakBadge, footer .bg-amber-50 { display: none !important; }
-    footer > div:last-child { padding: 7px 6px 8px !important; gap: 4px !important; }
-    #btnPartMcq, #btnPartEssay { padding: 5px 7px !important; font-size: 12px !important; min-height: 38px !important; }
-    #mcqProgressBadge, #essayProgressBadge { font-size: 10.5px !important; padding: 1px 4px !important; }
-    #btnChooseMethod, #btnReport { padding: 6px 9px !important; font-size: 12px !important; min-height: 38px !important; }
-    #btnSound, #btnResetAll { width: 36px !important; height: 36px !important; min-width: 36px !important; font-size: 16px !important; }
-  }
-
-  /* Màn hình điện thoại nhỏ (≤ 390px) vẫn vừa khít 1 hàng, không tràn ngang */
-  @media (max-width: 390px) {
-    footer > div:last-child { padding: 6px 5px 7px !important; gap: 3px !important; }
-    #btnPartMcq, #btnPartEssay { padding: 5px 6px !important; font-size: 11.5px !important; min-height: 36px !important; }
-    #mcqProgressBadge, #essayProgressBadge { font-size: 10px !important; padding: 1px 4px !important; }
-    #btnChooseMethod, #btnReport { padding: 5px 7px !important; font-size: 11.5px !important; min-height: 36px !important; }
-    #btnSound, #btnResetAll { width: 34px !important; height: 34px !important; min-width: 34px !important; font-size: 15px !important; }
-    #interactivePanel .mcq-opt-btn { padding: 10px 9px !important; gap: 8px !important; }
-    #interactivePanel .mcq-opt-btn > span:first-child { width: 30px !important; height: 30px !important; font-size: 14px !important; }
-    #interactivePanel .mcq-opt-btn > span:last-child { font-size: 15.5px !important; }
   }
 </style>`;
 
