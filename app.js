@@ -1964,17 +1964,19 @@ const WORKSHEET_VIBRANT_CSS = `
   html body .mcq-opt-btn .math {
     font-size: 1.08em !important;
   }
-  html body #probDiagramWrap {
-    max-width: min(100%, 310px) !important;
-    width: auto !important;
-    padding: 6px !important;
+  html body main section #probDiagramWrap {
+    width: 100% !important;
+    max-width: min(100%, 420px) !important;
+    padding: 8px !important;
     margin: 0 auto !important;
+    box-sizing: border-box !important;
   }
-  html body #probDiagramWrap svg {
-    max-height: clamp(130px, 24dvh, 220px) !important;
-    width: auto !important;
-    max-width: 100% !important;
+  html body main section #probDiagramWrap svg {
+    display: block !important;
+    width: 100% !important;
     height: auto !important;
+    max-height: clamp(140px, 26dvh, 230px) !important;
+    margin: 0 auto !important;
   }
 
   /* Khu vực đáp án / tự luận điền khuyết */
@@ -2196,7 +2198,7 @@ const WORKSHEET_VIBRANT_CSS = `
       padding: 6px 10px !important;
       gap: 6px !important;
     }
-    html body #probDiagramWrap svg {
+    html body main section #probDiagramWrap svg {
       max-height: 120px !important;
     }
     html body #interactivePanel {
