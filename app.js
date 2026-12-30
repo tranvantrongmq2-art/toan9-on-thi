@@ -824,12 +824,18 @@ function renderHome() {
   if (!app) return;
 
   app.innerHTML = `
-    <!-- KHO BÀI TẬP TƯƠNG TÁC (.HTML) — BẬT / TẮT THEO GIỜ -->
+    <!-- KHO BÀI TẬP TƯƠNG TÁC (.HTML) — CHỈ 2 KHU TOÁN 7 & TOÁN 9 -->
     <section class="ws-hero-card">
-      <div>
-        <div class="ws-hero-badge">⏱️ Mở / khóa trực tiếp theo giờ ôn tập</div>
-        <h1 class="ws-hero-title">Kho Bài Tập Tương Tác</h1>
-        <p class="ws-hero-sub">Khi thầy thông báo mở đề, các em bấm vào bài tập đang <strong>Mở</strong> để làm ngay trên màn hình.</p>
+      <div class="ws-hero-glyphs" aria-hidden="true">
+        <span class="g1">π</span>
+        <span class="g2">△</span>
+        <span class="g3">√</span>
+        <span class="g4">∑</span>
+      </div>
+      <div class="ws-hero-content">
+        <div class="ws-hero-badge">⚡ Phòng luyện đề tương tác • Bật / tắt theo giờ</div>
+        <h1 class="ws-hero-title">Kho Bài Tập Toán 7 &amp; Toán 9</h1>
+        <p class="ws-hero-sub">Chọn đúng khối của em! Hễ thầy bật mở đề, nút <strong>Mở làm bài</strong> sẽ sáng lên ngay để các em vào làm bài.</p>
       </div>
       <div class="ws-summary-pill" id="wsSummaryPill">Đang tải danh sách...</div>
     </section>
@@ -840,65 +846,11 @@ function renderHome() {
         <p>Đang tải danh sách bài tập...</p>
       </div>
     </div>
-
-    <!-- KHU ÔN TẬP TRẮC NGHIỆM TOÁN 9 (CŨ) — THU GỌN ĐỂ GIỮ TRANG CHỦ GỌN GÀNG -->
-    <details class="legacy-toggle">
-      <summary>📚 Khu ôn tập trắc nghiệm Toán 9 (đề cũ &amp; bảng vinh danh)</summary>
-      <div class="legacy-toggle-body">
-        <!-- BẢNG VINH DANH -->
-        <div class="home-section-label" style="margin-top:0;">🏆 Bảng Vinh Danh</div>
-        <div class="honor-board" id="honorBoard">
-          <div class="honor-loading"><div class="spinner"></div></div>
-        </div>
-
-        <!-- HERO -->
-        <div class="home-hero" style="margin-top:20px;">
-          <div class="home-hero-bg"></div>
-          <div class="home-hero-content">
-            <div class="home-hero-badge">🎓 Luyện thi tuyển sinh lớp 10</div>
-            <h2 class="home-hero-title">Ôn Tập Toán 9<br><span>Thông Minh</span></h2>
-            <p class="home-hero-sub">Luyện đề trắc nghiệm chuẩn cấu trúc thi — xem điểm ngay sau khi nộp bài</p>
-          </div>
-          <div class="home-hero-deco">
-            <span class="deco-shape s1">π</span><span class="deco-shape s2">∫</span>
-            <span class="deco-shape s3">√</span><span class="deco-shape s4">∑</span><span class="deco-shape s5">△</span>
-          </div>
-        </div>
-
-        <!-- TÀI LIỆU -->
-        <div class="home-section-label" style="margin-top:24px;">📚 Tài Liệu Ôn Tập</div>
-        <div class="doc-library" id="docLibrary">
-          <div style="display:flex;justify-content:center;padding:20px;"><div class="spinner"></div></div>
-        </div>
-
-        <!-- THÔNG TIN HỌC SINH -->
-        <div class="home-info-card" style="margin-top:24px;">
-          <div class="home-info-icon">✏️</div>
-          <div class="home-info-fields">
-            <div class="home-field">
-              <label>Họ và tên</label>
-              <input class="home-input" id="studentName" type="text" placeholder="Nguyễn Văn An" autocomplete="name">
-            </div>
-            <div class="home-field">
-              <label>Lớp</label>
-              <input class="home-input" id="studentClass" type="text" placeholder="9A, 9B2..." maxlength="10" autocomplete="off">
-            </div>
-          </div>
-        </div>
-
-        <!-- 4 KHU VỰC — mỗi khu vực 1 card gồm giới thiệu + bộ đề -->
-        <div class="home-section-label" style="margin-top:28px;">🎯 Chọn khu vực &amp; làm bài</div>
-        <div id="allLevelZones"></div>
-      </div>
-    </details>
   `;
 
   setTimeout(() => {
     loadWorksheetLibrary();
-    loadHonorBoard();
-    loadDocLibrary();
-    renderAllLevelZones();
-  }, 600);
+  }, 200);
 }
 
 // Khi học sinh đổi select trình độ
@@ -1482,87 +1434,87 @@ function setWorksheetGradeFilter(grade) {
   renderWorksheetLibrary();
 }
 
+function renderWorksheetZoneSection(grade, icon, zoneClass, items) {
+  const openCount = items.filter(it => getWorksheetStatus(it).open).length;
+  const countText = items.length === 0
+    ? 'Chưa có đề'
+    : `🟢 ${openCount} đang mở / ${items.length} đề`;
+
+  const bodyHtml = items.length === 0
+    ? `<div class="ws-zone-empty">Chưa có đề ${escapeHtml(grade)} nào.</div>`
+    : `<div class="ws-zone-list">
+        ${items.map(item => {
+          const st = getWorksheetStatus(item);
+          const safeId = escapeHtml(item.id);
+          const safeTitle = escapeHtml(item.title || 'Bài tập');
+          const statusPill = st.open
+            ? `<span class="ws-status-pill open">🟢 Đang mở</span>`
+            : `<span class="ws-status-pill closed">${st.expired ? '⏰ Hết giờ' : '🔒 Đang khóa'}</span>`;
+          const btn = st.open
+            ? `<button type="button" class="ws-open-btn open" data-ws-btn="${safeId}" onclick="openWorksheet('${safeId}')">▶ Mở làm bài</button>`
+            : `<button type="button" class="ws-open-btn closed" disabled>🔒 Đang khóa</button>`;
+          return `
+            <div class="ws-card ${st.open ? 'is-open' : 'is-closed'}" data-ws-card="${safeId}" data-ws-open="${st.open ? '1' : '0'}">
+              <div class="ws-card-top">
+                <div class="ws-card-title">${safeTitle}</div>
+                ${statusPill}
+              </div>
+              <div class="ws-card-meta">
+                <span>${item.sizeKB ? `${item.sizeKB} KB` : 'Bài tương tác'}</span>
+                <span>${escapeHtml(formatShortDate(item.uploadedAt))}</span>
+              </div>
+              ${btn}
+            </div>
+          `;
+        }).join('')}
+      </div>`;
+
+  return `
+    <section class="ws-zone-card ${zoneClass}">
+      <div class="ws-zone-header">
+        <div class="ws-zone-head-left">
+          <div class="ws-zone-icon-box">${icon}</div>
+          <div>
+            <h2 class="ws-zone-title">${escapeHtml(grade)}</h2>
+            <div class="ws-zone-count">${countText}</div>
+          </div>
+        </div>
+      </div>
+      ${bodyHtml}
+    </section>
+  `;
+}
+
 function renderWorksheetLibrary() {
   const el = document.getElementById('worksheetLibrary');
   const summaryEl = document.getElementById('wsSummaryPill');
   if (!el) return;
 
-  const allItems = WorksheetState.items;
-  const openTotal = allItems.filter(it => getWorksheetStatus(it).open).length;
+  const items7 = WorksheetState.items.filter(it => it.grade === 'Toán 7');
+  const items9 = WorksheetState.items.filter(it => it.grade === 'Toán 9');
+  const total = items7.length + items9.length;
+  const openTotal = [...items7, ...items9].filter(it => getWorksheetStatus(it).open).length;
+
   if (summaryEl) {
-    summaryEl.textContent = allItems.length === 0
+    summaryEl.textContent = total === 0
       ? 'Chưa có bài tập'
-      : `🟢 ${openTotal} đang mở / ${allItems.length} bài`;
+      : `🟢 ${openTotal} đang mở / ${total} đề`;
   }
 
-  if (allItems.length === 0) {
-    el.innerHTML = `
-      <div class="ws-empty-box">
-        <div style="font-size:2.4rem;margin-bottom:8px;">📂</div>
-        <p style="font-weight:700;color:var(--text);">Thầy chưa đăng bài tập nào.</p>
-        <p style="font-size:0.85rem;margin-top:4px;">Khi thầy đăng bài và bật mở, danh sách sẽ hiện ngay tại đây!</p>
-      </div>`;
-    return;
-  }
-
-  const grades = ['all', ...new Set(allItems.map(i => i.grade || 'Khác'))];
-  if (!grades.includes(WorksheetState.filterGrade)) {
-    WorksheetState.filterGrade = 'all';
-  }
-  const filtered = WorksheetState.filterGrade === 'all'
-    ? allItems
-    : allItems.filter(i => (i.grade || 'Khác') === WorksheetState.filterGrade);
-
-  const filterHtml = grades.length > 2
-    ? `<div class="ws-filters">
-        ${grades.map(g => {
-          const active = WorksheetState.filterGrade === g ? 'active' : '';
-          const label = g === 'all' ? `Tất cả (${allItems.length})` : escapeHtml(g);
-          return `<button type="button" class="ws-filter-chip ${active}" onclick="setWorksheetGradeFilter(${JSON.stringify(g).replace(/"/g, '&quot;')})">${label}</button>`;
-        }).join('')}
+  const noticeHtml = total > 0 && openTotal === 0
+    ? `<div class="ws-notice-wait">
+        <span style="font-size:1.2rem;">⏳</span>
+        <span>Hiện tại thầy đang <strong>khóa tất cả bài tập</strong>. Khi thầy thông báo bật mở, nút làm bài sẽ tự sáng lên ngay!</span>
       </div>`
     : '';
 
-  const noticeHtml = openTotal === 0
-    ? `<div class="alert alert-info mb-3" style="font-size:0.88rem;">
-        🔒 Hiện tại thầy đang <strong>khóa tất cả bài tập</strong>. Khi đến giờ ôn tập và thầy bật mở, các em không cần tải lại trang — nút làm bài sẽ tự sáng xanh!
-      </div>`
-    : '';
-
-  const cardsHtml = filtered.map(item => {
-    const st = getWorksheetStatus(item);
-    const safeId = escapeHtml(item.id);
-    const safeTitle = escapeHtml(item.title || 'Bài tập');
-    const safeGrade = escapeHtml(item.grade || 'Toán');
-    const safeDesc = item.description ? `<div class="ws-card-desc">${escapeHtml(item.description)}</div>` : '';
-    const statusPill = st.open
-      ? `<span class="ws-status-pill open">🟢 Đang mở</span>`
-      : `<span class="ws-status-pill closed">${st.expired ? '⏰ Hết giờ' : '🔒 Đang khóa'}</span>`;
-    const countdown = st.open && st.remainingMs !== null
-      ? `<span class="ws-countdown" data-ws-countdown>⏱ ${formatRemaining(st.remainingMs)}</span>`
-      : `<span>${escapeHtml(formatShortDate(item.uploadedAt))}</span>`;
-    const btn = st.open
-      ? `<button type="button" class="ws-open-btn open" data-ws-btn="${safeId}" onclick="openWorksheet('${safeId}')">▶ Mở làm bài</button>`
-      : `<button type="button" class="ws-open-btn closed" disabled>🔒 Chưa mở / Đã khóa</button>`;
-
-    return `
-      <div class="ws-card ${st.open ? 'is-open' : 'is-closed'}" data-ws-card="${safeId}" data-ws-open="${st.open ? '1' : '0'}">
-        <div class="ws-card-top">
-          <span class="ws-grade-tag">${safeGrade}</span>
-          ${statusPill}
-        </div>
-        <div class="ws-card-title">${safeTitle}</div>
-        ${safeDesc}
-        <div class="ws-card-meta">
-          <span>${item.sizeKB ? `${item.sizeKB} KB` : 'Bài tương tác'}</span>
-          ${countdown}
-        </div>
-        ${btn}
-      </div>
-    `;
-  }).join('');
-
-  el.innerHTML = `${noticeHtml}${filterHtml}<div class="ws-grid">${cardsHtml}</div>`;
+  el.innerHTML = `
+    ${noticeHtml}
+    <div class="ws-zones-grid">
+      ${renderWorksheetZoneSection('Toán 7', '📐', 'zone-7', items7)}
+      ${renderWorksheetZoneSection('Toán 9', '📏', 'zone-9', items9)}
+    </div>
+  `;
 }
 
 async function openWorksheet(id) {
@@ -1603,7 +1555,7 @@ async function openWorksheet(id) {
     if (!viewer || !frame) return;
 
     titleEl.textContent = meta.title || 'Bài tập';
-    frame.srcdoc = data.htmlContent;
+    frame.srcdoc = enhanceWorksheetHtml(data.htmlContent);
     viewer.classList.add('active');
     viewer.setAttribute('aria-hidden', 'false');
     document.body.classList.add('ws-viewer-open');
@@ -1668,7 +1620,7 @@ async function reloadActiveWorksheet() {
       return;
     }
     const frame = document.getElementById('worksheetFrame');
-    if (frame) frame.srcdoc = docSnap.data().htmlContent || '';
+    if (frame) frame.srcdoc = enhanceWorksheetHtml(docSnap.data().htmlContent || '');
     showToast('↻ Đã tải lại bài tập từ đầu.', 'info', 2000);
   } catch (err) {
     if (err.code === 'permission-denied') {
@@ -1677,6 +1629,228 @@ async function reloadActiveWorksheet() {
       showToast('Lỗi tải lại: ' + err.message, 'error');
     }
   }
+}
+
+const WORKSHEET_VIBRANT_CSS = `
+<style id="agy-vibrant-ws">
+  body {
+    background:
+      radial-gradient(ellipse 65% 50% at 8% 8%, rgba(56, 189, 248, 0.34), transparent 60%),
+      radial-gradient(ellipse 60% 48% at 92% 10%, rgba(168, 85, 247, 0.28), transparent 60%),
+      radial-gradient(ellipse 55% 45% at 15% 88%, rgba(16, 185, 129, 0.28), transparent 60%),
+      radial-gradient(ellipse 55% 45% at 88% 86%, rgba(251, 146, 60, 0.24), transparent 60%),
+      linear-gradient(145deg, #1e293b 0%, #1e3a8a 42%, #312e81 74%, #115e59 100%) !important;
+    background-attachment: fixed !important;
+  }
+
+  /* 1. Khung bảng chấm & giải thích nhanh */
+  #notebookPanel {
+    border: 2px solid #fbbf24 !important;
+    border-radius: 22px !important;
+    box-shadow: 0 12px 28px rgba(245, 158, 11, 0.18), 0 3px 8px rgba(15, 23, 42, 0.05) !important;
+  }
+  #notebookPanel > div:first-child {
+    background: linear-gradient(115deg, #f59e0b 0%, #f97316 58%, #ec4899 100%) !important;
+    border-bottom: none !important;
+    padding: 9px 14px !important;
+  }
+  #notebookTitle {
+    color: #ffffff !important;
+    text-shadow: 0 1px 4px rgba(15, 23, 42, 0.22) !important;
+    font-weight: 800 !important;
+  }
+  #notebookIcon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.26);
+  }
+  #notebookStatus {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.14) !important;
+    font-weight: 800 !important;
+  }
+  #notebookStatus.bg-emerald-100 {
+    background: #dcfce7 !important;
+    color: #166534 !important;
+  }
+  #notebookStatus.bg-rose-100 {
+    background: #ffe4e6 !important;
+    color: #9f1239 !important;
+  }
+  #notebookStatus.bg-indigo-100 {
+    background: #e0e7ff !important;
+    color: #3730a3 !important;
+  }
+  .notebook {
+    background-color: #fffdf5 !important;
+    background-image: linear-gradient(to bottom, transparent 31px, #dbeafe 32px) !important;
+    border-left: 5px double #f43f5e !important;
+  }
+
+  /* 2. Thẻ câu hỏi chính */
+  main > section {
+    border: 2px solid #c7d2fe !important;
+    border-radius: 24px !important;
+    box-shadow: 0 14px 34px rgba(79, 70, 229, 0.16), 0 4px 10px rgba(15, 23, 42, 0.05) !important;
+    background: rgba(255, 255, 255, 0.98) !important;
+  }
+  main > section > div:first-child {
+    height: 6px !important;
+    background: linear-gradient(90deg, #06b6d4 0%, #3b82f6 25%, #6366f1 50%, #a855f7 72%, #ec4899 88%, #f59e0b 100%) !important;
+  }
+  #probTag {
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%) !important;
+    color: #ffffff !important;
+    box-shadow: 0 3px 8px rgba(79, 70, 229, 0.30) !important;
+    border-radius: 999px !important;
+    padding: 3px 10px !important;
+  }
+  #probPoints {
+    background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%) !important;
+    border: 1.5px solid #f59e0b !important;
+    color: #92400e !important;
+    font-weight: 800 !important;
+  }
+  #probTopic {
+    background: linear-gradient(135deg, #ccfbf1 0%, #d1fae5 100%) !important;
+    border: 1px solid #14b8a6 !important;
+    color: #0f766e !important;
+    font-weight: 700 !important;
+  }
+  #levelBadge {
+    background: linear-gradient(135deg, #dbeafe 0%, #e0e7ff 100%) !important;
+    border: 1.5px solid #6366f1 !important;
+    color: #3730a3 !important;
+    font-weight: 800 !important;
+  }
+  #probStem {
+    background: linear-gradient(135deg, #eef2ff 0%, #e0f2fe 55%, #fae8ff 100%) !important;
+    border: 2px solid #818cf8 !important;
+    border-radius: 16px !important;
+    color: #0f172a !important;
+    padding: 12px 14px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 4px 12px rgba(99, 102, 241, 0.10) !important;
+  }
+  #probDiagramWrap {
+    border: 2px solid #93c5fd !important;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.12) !important;
+  }
+
+  /* 3. Các nút đáp án A / B / C / D nổi bật riêng màu (như Kahoot/Quizizz) */
+  #interactivePanel .mcq-opt-btn {
+    border-radius: 16px !important;
+    padding: 10px 12px !important;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06) !important;
+    transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease !important;
+  }
+  #interactivePanel .mcq-opt-btn:hover {
+    transform: translateY(-2px) !important;
+    filter: brightness(0.98) !important;
+  }
+  #interactivePanel .mcq-opt-btn > span:first-child {
+    width: 30px !important;
+    height: 30px !important;
+    border-radius: 10px !important;
+    font-size: 0.82rem !important;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18) !important;
+  }
+
+  /* Màu mặc định từng đáp án khi chưa chấm đúng/sai/đang chọn */
+  #interactivePanel .mcq-opt-btn[data-mcq-key="A"]:not(.border-emerald-500):not(.border-rose-400):not(.border-indigo-500) {
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%) !important;
+    border-color: #60a5fa !important;
+  }
+  #interactivePanel .mcq-opt-btn[data-mcq-key="A"]:not(.border-emerald-500):not(.border-rose-400):not(.border-indigo-500) > span:first-child {
+    background: linear-gradient(135deg, #3b82f6, #1d4ed8) !important;
+    color: #ffffff !important;
+  }
+
+  #interactivePanel .mcq-opt-btn[data-mcq-key="B"]:not(.border-emerald-500):not(.border-rose-400):not(.border-indigo-500) {
+    background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%) !important;
+    border-color: #34d399 !important;
+  }
+  #interactivePanel .mcq-opt-btn[data-mcq-key="B"]:not(.border-emerald-500):not(.border-rose-400):not(.border-indigo-500) > span:first-child {
+    background: linear-gradient(135deg, #10b981, #047857) !important;
+    color: #ffffff !important;
+  }
+
+  #interactivePanel .mcq-opt-btn[data-mcq-key="C"]:not(.border-emerald-500):not(.border-rose-400):not(.border-indigo-500) {
+    background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%) !important;
+    border-color: #fbbf24 !important;
+  }
+  #interactivePanel .mcq-opt-btn[data-mcq-key="C"]:not(.border-emerald-500):not(.border-rose-400):not(.border-indigo-500) > span:first-child {
+    background: linear-gradient(135deg, #f59e0b, #d97706) !important;
+    color: #ffffff !important;
+  }
+
+  #interactivePanel .mcq-opt-btn[data-mcq-key="D"]:not(.border-emerald-500):not(.border-rose-400):not(.border-indigo-500) {
+    background: linear-gradient(135deg, #fdf2f8 0%, #fce7f3 100%) !important;
+    border-color: #f472b6 !important;
+  }
+  #interactivePanel .mcq-opt-btn[data-mcq-key="D"]:not(.border-emerald-500):not(.border-rose-400):not(.border-indigo-500) > span:first-child {
+    background: linear-gradient(135deg, #ec4899, #be185d) !important;
+    color: #ffffff !important;
+  }
+
+  /* Trạng thái ĐÚNG / SAI / ĐANG CHỌN THI THỬ */
+  #interactivePanel .mcq-opt-btn.border-emerald-500 {
+    background: linear-gradient(135deg, #dcfce7 0%, #a7f3d0 100%) !important;
+    border-color: #059669 !important;
+    box-shadow: 0 6px 16px rgba(16, 185, 129, 0.30) !important;
+  }
+  #interactivePanel .mcq-opt-btn.border-rose-400 {
+    background: linear-gradient(135deg, #ffe4e6 0%, #fecdd3 100%) !important;
+    border-color: #e11d48 !important;
+    box-shadow: 0 6px 16px rgba(244, 63, 94, 0.28) !important;
+  }
+  #interactivePanel .mcq-opt-btn.border-indigo-500 {
+    background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%) !important;
+    border-color: #4f46e5 !important;
+    box-shadow: 0 6px 16px rgba(79, 70, 229, 0.26) !important;
+  }
+
+  /* Nút tiếp theo & ô điền khuyết */
+  #btnMcqNextInline,
+  #btnSwitchToEssay,
+  #btnEssayNextAfterFill,
+  #btnNextProb {
+    background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #ec4899 100%) !important;
+    box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35) !important;
+    border: none !important;
+    color: #ffffff !important;
+  }
+  .blank-input:not(.ok):not(.err) {
+    border-color: #818cf8 !important;
+    background: #eef2ff !important;
+  }
+
+  /* Thanh điều hướng dưới cùng */
+  footer {
+    border-top: 3px solid transparent !important;
+    border-image: linear-gradient(90deg, #10b981, #3b82f6, #6366f1, #ec4899, #f59e0b) 1 !important;
+    box-shadow: 0 -6px 20px rgba(79, 70, 229, 0.10) !important;
+  }
+  #problemNav .prob-pill.bg-gradient-to-r {
+    background: linear-gradient(135deg, #4f46e5, #ec4899) !important;
+    box-shadow: 0 2px 8px rgba(124, 58, 237, 0.32) !important;
+  }
+</style>`;
+
+function enhanceWorksheetHtml(rawHtml) {
+  const html = String(rawHtml || '');
+  if (!html) return html;
+  // Chỉ áp dụng theme nổi bật cho các file đề có cấu trúc tương tác quen thuộc
+  const isInteractiveSheet = /id=["'](notebookPanel|probStem|interactivePanel)["']|mcq-opt-btn/.test(html);
+  if (!isInteractiveSheet || html.includes('id="agy-vibrant-ws"')) return html;
+  if (/<\/body>/i.test(html)) {
+    return html.replace(/<\/body>/i, () => WORKSHEET_VIBRANT_CSS + '\n</body>');
+  }
+  return html + WORKSHEET_VIBRANT_CSS;
 }
 
 function closeWorksheet(message) {
@@ -2783,10 +2957,6 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) {
           AppState.isTeacher = false;
         }
-      }
-      const navUpload = document.getElementById('navUpload');
-      if (navUpload) {
-        navUpload.style.display = AppState.isTeacher ? '' : 'none';
       }
     });
   }

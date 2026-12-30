@@ -1,0 +1,265 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model — toan9-on-thi-main (ontaptoan9-9b81b)
+// ===============================================================
+//
+// Collection: teachers
+// Document ID: {uid} (Firebase Auth UID of authorized teacher)
+// Fields: managed manually in Firebase Console only (no client writes)
+//   - Any metadata fields (optional; never writable from client SDKs)
+//
+// Collection: worksheets_meta
+// Document ID: {worksheetId}
+// Fields:
+//   - title: string (required, 1..150 chars) - worksheet display title
+//   - grade: string (required, 1..40 chars) - grade/class label
+//   - description: string (required, 0..300 chars) - short description
+//   - fileName: string (required, 1..200 chars) - original HTML file name
+//   - sizeKB: number (required, >= 0, <= 100000) - approximate file size in KB
+//   - isOpen: bool (required) - whether students can open the worksheet
+//   - closeAt: timestamp | null (optional) - optional auto-lock deadline
+//   - uploadedAt: timestamp (optional, immutable once set) - creation time
+//   - updatedAt: timestamp (optional) - last modified time
+//   - createdBy: string (required, 1..128 chars, == auth.uid on create, immutable)
+//
+// Collection: worksheets_content
+// Document ID: {worksheetId} (matches worksheets_meta document ID)
+// Fields:
+//   - htmlContent: string (required, 1..1000000 chars) - interactive HTML source
+//   - isOpen: bool (required) - mirrored lock state used by read rule
+//   - closeAt: timestamp | null (optional) - mirrored auto-lock deadline
+//   - updatedAt: timestamp (optional) - last modified time
+//   - createdBy: string (required, 1..128 chars, == auth.uid on create, immutable)
+//
+// Legacy collections (Toán 9 quiz app — students do not sign in):
+//   - question_sets/{setId}: public read; teacher-only write
+//   - questions/{qId}: public read; teacher-only write
+//   - study_docs/{docId}: public read; teacher-only write
+//   - results/{resultId}: public read & create (shape/size bounded);
+//       teacher-only update/delete
+//       Fields observed in app.js: studentName, studentClass, level, topic,
+//       topicName, score, correct, total, timeTaken, answers, timestamp
+//   - reviews/{reviewId}: public read, create & update (shape/size bounded);
+//       teacher-only delete
+//       Fields observed in app.js: studentName, studentClass, score, correct,
+//       total, timeTaken, topicName, level, savedAt, answers, questions
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isTeacher() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/teachers/$(request.auth.uid));
+    }
+
+    function hasOnlyAllowedFields(data, allowedFields) {
+      return data.keys().hasOnly(allowedFields);
+    }
+
+    function hasRequiredFields(data, requiredFields) {
+      return data.keys().hasAll(requiredFields);
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalTimestamp(data, field) {
+      return !(field in data) || data[field] is timestamp;
+    }
+
+    function isOptionalTimestampOrNull(data, field) {
+      return !(field in data) || data[field] == null || data[field] is timestamp;
+    }
+
+    function isWorksheetOpen(data) {
+      return 'isOpen' in data
+        && data.isOpen == true
+        && (
+          !('closeAt' in data)
+          || data.closeAt == null
+          || (data.closeAt is timestamp && request.time < data.closeAt)
+        );
+    }
+
+    // ===============================================================
+    // Domain Validators (used on both create and update)
+    // ===============================================================
+
+    function isValidWorksheetMeta(data) {
+      let allowed = [
+        'title', 'grade', 'description', 'fileName', 'sizeKB',
+        'isOpen', 'closeAt', 'uploadedAt', 'updatedAt', 'createdBy'
+      ];
+      let required = [
+        'title', 'grade', 'description', 'fileName', 'sizeKB',
+        'isOpen', 'createdBy'
+      ];
+      return hasOnlyAllowedFields(data, allowed)
+        && hasRequiredFields(data, required)
+        && isValidString(data.title, 1, 150)
+        && isValidString(data.grade, 1, 40)
+        && isValidString(data.description, 0, 300)
+        && isValidString(data.fileName, 1, 200)
+        && data.sizeKB is number && data.sizeKB >= 0 && data.sizeKB <= 100000
+        && data.isOpen is bool
+        && isOptionalTimestampOrNull(data, 'closeAt')
+        && isOptionalTimestamp(data, 'uploadedAt')
+        && isOptionalTimestamp(data, 'updatedAt')
+        && isValidString(data.createdBy, 1, 128);
+    }
+
+    function isValidWorksheetContent(data) {
+      let allowed = [
+        'htmlContent', 'isOpen', 'closeAt', 'updatedAt', 'createdBy'
+      ];
+      let required = [
+        'htmlContent', 'isOpen', 'createdBy'
+      ];
+      // Note: string.size() checks character count (not UTF-8 bytes).
+      // Firestore separately enforces the 1 MiB total document byte limit.
+      return hasOnlyAllowedFields(data, allowed)
+        && hasRequiredFields(data, required)
+        && isValidString(data.htmlContent, 1, 1000000)
+        && data.isOpen is bool
+        && isOptionalTimestampOrNull(data, 'closeAt')
+        && isOptionalTimestamp(data, 'updatedAt')
+        && isValidString(data.createdBy, 1, 128);
+    }
+
+    function isValidLegacyResult(data) {
+      return data.keys().size() > 0
+        && data.keys().size() <= 20
+        && (!('studentName' in data) || isValidString(data.studentName, 0, 150))
+        && (!('studentClass' in data) || isValidString(data.studentClass, 0, 60))
+        && (!('level' in data) || isValidString(data.level, 0, 40))
+        && (!('topic' in data) || isValidString(data.topic, 0, 60))
+        && (!('topicName' in data) || isValidString(data.topicName, 0, 150))
+        && (!('score' in data) || (data.score is number && data.score >= 0 && data.score <= 100))
+        && (!('correct' in data) || (data.correct is number && data.correct >= 0 && data.correct <= 1000))
+        && (!('total' in data) || (data.total is number && data.total >= 0 && data.total <= 1000))
+        && (!('timeTaken' in data) || (data.timeTaken is number && data.timeTaken >= 0 && data.timeTaken <= 86400))
+        && (!('answers' in data) || (data.answers is map && data.answers.size() <= 500))
+        && (!('timestamp' in data) || data.timestamp is timestamp);
+    }
+
+    function isValidLegacyReview(data) {
+      return data.keys().size() > 0
+        && data.keys().size() <= 20
+        && (!('studentName' in data) || isValidString(data.studentName, 0, 150))
+        && (!('studentClass' in data) || isValidString(data.studentClass, 0, 60))
+        && (!('level' in data) || isValidString(data.level, 0, 40))
+        && (!('topicName' in data) || isValidString(data.topicName, 0, 150))
+        && (!('score' in data) || (data.score is number && data.score >= 0 && data.score <= 100))
+        && (!('correct' in data) || (data.correct is number && data.correct >= 0 && data.correct <= 1000))
+        && (!('total' in data) || (data.total is number && data.total >= 0 && data.total <= 1000))
+        && (!('timeTaken' in data) || (data.timeTaken is number && data.timeTaken >= 0 && data.timeTaken <= 86400))
+        && (!('answers' in data) || (data.answers is map && data.answers.size() <= 500))
+        && (!('questions' in data) || (data.questions is list && data.questions.size() <= 500))
+        && (!('savedAt' in data) || data.savedAt is timestamp);
+    }
+
+    // ===============================================================
+    // Teachers Registry (Console-managed only; no privilege escalation)
+    // ===============================================================
+
+    match /teachers/{uid} {
+      allow get: if isSignedIn() && request.auth.uid == uid;
+      allow list: if false;
+      allow write: if false;
+    }
+
+    // ===============================================================
+    // Interactive HTML Worksheets (metadata public; content gated)
+    // ===============================================================
+
+    match /worksheets_meta/{worksheetId} {
+      allow read: if true;
+
+      allow create: if isTeacher()
+        && isValidWorksheetMeta(request.resource.data)
+        && request.resource.data.createdBy == request.auth.uid;
+
+      allow update: if isTeacher()
+        && isValidWorksheetMeta(request.resource.data)
+        && request.resource.data.createdBy == resource.data.createdBy
+        && (
+          !('uploadedAt' in resource.data)
+          || request.resource.data.uploadedAt == resource.data.uploadedAt
+        );
+
+      allow delete: if isTeacher();
+    }
+
+    match /worksheets_content/{worksheetId} {
+      allow get: if isTeacher()
+        || (resource != null && isWorksheetOpen(resource.data));
+
+      // Prevent bulk scraping of worksheet HTML source
+      allow list: if isTeacher();
+
+      allow create: if isTeacher()
+        && isValidWorksheetContent(request.resource.data)
+        && request.resource.data.createdBy == request.auth.uid;
+
+      // Firestore evaluates request.resource.data as the merged post-update
+      // document, so toggling only ['isOpen', 'closeAt', 'updatedAt'] preserves
+      // existing htmlContent and createdBy and passes isValidWorksheetContent().
+      allow update: if isTeacher()
+        && isValidWorksheetContent(request.resource.data)
+        && request.resource.data.createdBy == resource.data.createdBy;
+
+      allow delete: if isTeacher();
+    }
+
+    // ===============================================================
+    // Legacy Toán 9 Quiz Collections
+    // ===============================================================
+
+    match /question_sets/{setId} {
+      allow read: if true;
+      allow write: if isTeacher();
+    }
+
+    match /questions/{qId} {
+      allow read: if true;
+      allow write: if isTeacher();
+    }
+
+    match /study_docs/{docId} {
+      allow read: if true;
+      allow write: if isTeacher();
+    }
+
+    match /results/{resultId} {
+      allow read: if true;
+      allow create: if isValidLegacyResult(request.resource.data);
+      allow update, delete: if isTeacher();
+    }
+
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create, update: if isValidLegacyReview(request.resource.data);
+      allow delete: if isTeacher();
+    }
+
+    // ===============================================================
+    // Default Deny Catch-All
+    // ===============================================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
