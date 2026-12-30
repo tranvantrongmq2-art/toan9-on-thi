@@ -1305,12 +1305,31 @@ function escapeHtml(str) {
 const WorksheetState = {
   items: [],
   filterGrade: 'all',
+  mobileGrade: (function() {
+    try {
+      const saved = localStorage.getItem('selected_grade_tab');
+      if (saved === 'Toán 7' || saved === 'Toán 9') return saved;
+    } catch (e) {}
+    return 'Toán 7';
+  })(),
   unsubscribeList: null,
   unsubscribeActive: null,
   activeId: null,
   activeMeta: null,
   tickTimer: null,
 };
+
+function selectMobileGrade(grade) {
+  WorksheetState.mobileGrade = grade;
+  try { localStorage.setItem('selected_grade_tab', grade); } catch (e) {}
+  document.querySelectorAll('[data-mgrade-btn]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.mgradeBtn === grade);
+  });
+  const grid = document.getElementById('wsZonesGrid');
+  if (grid) {
+    grid.dataset.activeGrade = grade === 'Toán 9' ? '9' : '7';
+  }
+}
 
 function getTimestampMs(val) {
   if (!val) return null;
@@ -1508,9 +1527,23 @@ function renderWorksheetLibrary() {
       </div>`
     : '';
 
+  const open7 = items7.filter(it => getWorksheetStatus(it).open).length;
+  const open9 = items9.filter(it => getWorksheetStatus(it).open).length;
+  const activeKey = WorksheetState.mobileGrade === 'Toán 9' ? '9' : '7';
+
   el.innerHTML = `
     ${noticeHtml}
-    <div class="ws-zones-grid">
+    <div class="ws-mobile-switcher" role="tablist" aria-label="Chọn khối lớp">
+      <button type="button" class="ws-mgrade-btn g7 ${activeKey === '7' ? 'active' : ''}" data-mgrade-btn="Toán 7" onclick="selectMobileGrade('Toán 7')">
+        <span class="ws-mgrade-label">📐 Toán 7</span>
+        <span class="ws-mgrade-badge">${items7.length === 0 ? '0' : `${open7}/${items7.length}`}</span>
+      </button>
+      <button type="button" class="ws-mgrade-btn g9 ${activeKey === '9' ? 'active' : ''}" data-mgrade-btn="Toán 9" onclick="selectMobileGrade('Toán 9')">
+        <span class="ws-mgrade-label">📏 Toán 9</span>
+        <span class="ws-mgrade-badge">${items9.length === 0 ? '0' : `${open9}/${items9.length}`}</span>
+      </button>
+    </div>
+    <div class="ws-zones-grid" id="wsZonesGrid" data-active-grade="${activeKey}">
       ${renderWorksheetZoneSection('Toán 7', '📐', 'zone-7', items7)}
       ${renderWorksheetZoneSection('Toán 9', '📏', 'zone-9', items9)}
     </div>
@@ -1559,6 +1592,13 @@ async function openWorksheet(id) {
     viewer.classList.add('active');
     viewer.setAttribute('aria-hidden', 'false');
     document.body.classList.add('ws-viewer-open');
+
+    try {
+      if (!history.state || !history.state.wsViewerOpen) {
+        history.pushState({ wsViewerOpen: true }, '', location.href);
+        _wsPushedHistory = true;
+      }
+    } catch (_) {}
 
     WorksheetState.activeId = id;
     WorksheetState.activeMeta = meta;
@@ -1839,6 +1879,265 @@ const WORKSHEET_VIBRANT_CSS = `
     background: linear-gradient(135deg, #4f46e5, #ec4899) !important;
     box-shadow: 0 2px 8px rgba(124, 58, 237, 0.32) !important;
   }
+
+  /* =====================================================
+     TỐI ƯU MÀN HÌNH ĐIỆN THOẠI 9:16 (DỌC) — TO, RÕ, VỪA KHÍT
+     ===================================================== */
+  @media (max-width: 640px) {
+    html, body {
+      width: 100% !important;
+      max-width: 100vw !important;
+      overflow-x: hidden !important;
+      margin: 0 !important;
+    }
+    body {
+      min-height: 100dvh !important;
+      display: flex !important;
+      flex-direction: column !important;
+    }
+    main {
+      width: 100% !important;
+      max-width: 100% !important;
+      flex: 1 1 auto !important;
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 8px !important;
+      padding: 8px 8px calc(108px + env(safe-area-inset-bottom, 0px)) !important;
+      margin: 0 !important;
+      box-sizing: border-box !important;
+    }
+    main > * {
+      margin-top: 0 !important;
+      margin-bottom: 0 !important;
+    }
+
+    /* Panel trên: Bảng chấm & giải thích / Bài trình bày */
+    #notebookPanel {
+      flex: 0 0 auto !important;
+      border-radius: 18px !important;
+    }
+    #notebookPanel > div:first-child {
+      padding: 8px 12px !important;
+    }
+    #notebookTitle {
+      font-size: 14px !important;
+      line-height: 1.25 !important;
+    }
+    #notebookStatus {
+      font-size: 12px !important;
+      padding: 3px 10px !important;
+    }
+    #notebookBody {
+      height: 21dvh !important;
+      min-height: 128px !important;
+      max-height: 26dvh !important;
+      padding: 10px 12px !important;
+      font-size: 15.5px !important;
+      line-height: 1.5 !important;
+    }
+
+    /* Panel chính: kéo dài vừa khít phần màn hình còn lại */
+    main > section {
+      flex: 1 1 auto !important;
+      display: flex !important;
+      flex-direction: column !important;
+      border-radius: 20px !important;
+    }
+    main > section > div:nth-child(2) {
+      padding: 10px 12px 10px !important;
+      gap: 8px !important;
+      flex: 0 0 auto !important;
+    }
+    #probTag, #probPoints, #probTopic, #levelBadge {
+      font-size: 12px !important;
+      padding: 3px 9px !important;
+    }
+    #probStem {
+      font-size: 17.5px !important;
+      line-height: 1.45 !important;
+      padding: 11px 12px !important;
+      border-radius: 14px !important;
+    }
+    #probStem .math, #notebookBody .math, .mcq-opt-btn .math {
+      font-size: 1.1em !important;
+    }
+    #probDiagramWrap {
+      max-width: 290px !important;
+      width: 100% !important;
+      padding: 6px !important;
+      margin: 0 auto !important;
+    }
+
+    /* Khu vực chọn đáp án / điền khuyết */
+    #interactivePanel {
+      flex: 1 1 auto !important;
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: space-between !important;
+      gap: 10px !important;
+      padding: 12px !important;
+    }
+    #interactivePanel > .grid {
+      gap: 10px !important;
+    }
+    #interactivePanel .mcq-opt-btn {
+      min-height: 56px !important;
+      padding: 11px 12px !important;
+      border-radius: 15px !important;
+      gap: 10px !important;
+    }
+    #interactivePanel .mcq-opt-btn > span:first-child {
+      width: 34px !important;
+      height: 34px !important;
+      border-radius: 10px !important;
+      font-size: 15.5px !important;
+      flex-shrink: 0 !important;
+    }
+    #interactivePanel .mcq-opt-btn > span:last-child {
+      font-size: 16.5px !important;
+      line-height: 1.35 !important;
+      font-weight: 600 !important;
+    }
+    #interactivePanel > div:last-child {
+      padding-top: 10px !important;
+      gap: 8px !important;
+      font-size: 13px !important;
+    }
+    #interactivePanel > div:last-child > span {
+      font-size: 13px !important;
+    }
+    #btnMcqNextInline, #btnSwitchToEssay, #btnEssayNextAfterFill, #btnSubmitMcqExam, #btnRetryMcqExam {
+      min-height: 42px !important;
+      padding: 8px 16px !important;
+      font-size: 14.5px !important;
+      border-radius: 12px !important;
+    }
+
+    /* Tự luận điền khuyết to rõ */
+    .blank-input {
+      min-height: 38px !important;
+      min-width: 66px !important;
+      width: 104px !important;
+      font-size: 16.5px !important;
+      padding: 4px 8px !important;
+    }
+    #btnCheckFill, #btnFillHint, #btnFillReveal {
+      min-height: 42px !important;
+      padding: 8px 14px !important;
+      font-size: 14.5px !important;
+      border-radius: 12px !important;
+    }
+
+    /* Thanh điều hướng & các nút dưới cùng: TO, DỄ BẤM, KHÔNG TRÀN */
+    footer {
+      width: 100% !important;
+      max-width: 100vw !important;
+      overflow-x: hidden !important;
+      padding-bottom: env(safe-area-inset-bottom, 0px) !important;
+    }
+    footer > div:first-child > div {
+      padding: 6px 8px !important;
+      gap: 6px !important;
+    }
+    #btnPrevProb {
+      min-width: 38px !important;
+      min-height: 36px !important;
+      font-size: 16px !important;
+      border-radius: 9px !important;
+    }
+    #problemNav {
+      gap: 5px !important;
+    }
+    #problemNav button {
+      min-height: 36px !important;
+      min-width: 42px !important;
+      padding: 6px 9px !important;
+      font-size: 13px !important;
+      border-radius: 9px !important;
+    }
+    #btnNextProb {
+      min-height: 36px !important;
+      padding: 6px 13px !important;
+      font-size: 13.5px !important;
+      border-radius: 9px !important;
+    }
+
+    /* Hàng nút chức năng dưới cùng */
+    footer > div:last-child {
+      padding: 7px 8px 8px !important;
+      gap: 5px !important;
+      flex-wrap: nowrap !important;
+      box-sizing: border-box !important;
+      width: 100% !important;
+      max-width: 100% !important;
+    }
+    #btnPartMcq, #btnPartEssay {
+      min-height: 38px !important;
+      padding: 5px 8px !important;
+      font-size: 12.5px !important;
+      border-radius: 9px !important;
+      gap: 4px !important;
+    }
+    #mcqProgressBadge, #essayProgressBadge {
+      font-size: 11px !important;
+      padding: 1px 5px !important;
+    }
+    #streakBadge, footer .bg-amber-50 {
+      min-height: 38px !important;
+      padding: 4px 7px !important;
+      font-size: 12.5px !important;
+      border-radius: 9px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+    }
+    #btnChooseMethod, #btnReport {
+      min-height: 38px !important;
+      padding: 6px 10px !important;
+      font-size: 12.5px !important;
+      border-radius: 9px !important;
+      gap: 3px !important;
+      white-space: nowrap !important;
+    }
+    #btnSound, #btnResetAll {
+      width: 38px !important;
+      height: 38px !important;
+      min-width: 38px !important;
+      font-size: 17px !important;
+      border-radius: 9px !important;
+    }
+    #toast {
+      bottom: calc(108px + env(safe-area-inset-bottom, 0px)) !important;
+      font-size: 14px !important;
+      padding: 10px 16px !important;
+    }
+    #btnMethodA, #btnMethodB {
+      min-height: 32px !important;
+      padding: 4px 10px !important;
+      font-size: 12.5px !important;
+    }
+  }
+
+  /* Ẩn chuỗi đúng trên điện thoại <= 460px để hàng nút dưới cùng luôn to rõ, 1 hàng, không tràn ngang */
+  @media (max-width: 460px) {
+    #streakBadge, footer .bg-amber-50 { display: none !important; }
+    footer > div:last-child { padding: 7px 6px 8px !important; gap: 4px !important; }
+    #btnPartMcq, #btnPartEssay { padding: 5px 7px !important; font-size: 12px !important; min-height: 38px !important; }
+    #mcqProgressBadge, #essayProgressBadge { font-size: 10.5px !important; padding: 1px 4px !important; }
+    #btnChooseMethod, #btnReport { padding: 6px 9px !important; font-size: 12px !important; min-height: 38px !important; }
+    #btnSound, #btnResetAll { width: 36px !important; height: 36px !important; min-width: 36px !important; font-size: 16px !important; }
+  }
+
+  /* Màn hình điện thoại nhỏ (≤ 390px) vẫn vừa khít 1 hàng, không tràn ngang */
+  @media (max-width: 390px) {
+    footer > div:last-child { padding: 6px 5px 7px !important; gap: 3px !important; }
+    #btnPartMcq, #btnPartEssay { padding: 5px 6px !important; font-size: 11.5px !important; min-height: 36px !important; }
+    #mcqProgressBadge, #essayProgressBadge { font-size: 10px !important; padding: 1px 4px !important; }
+    #btnChooseMethod, #btnReport { padding: 5px 7px !important; font-size: 11.5px !important; min-height: 36px !important; }
+    #btnSound, #btnResetAll { width: 34px !important; height: 34px !important; min-width: 34px !important; font-size: 15px !important; }
+    #interactivePanel .mcq-opt-btn { padding: 10px 9px !important; gap: 8px !important; }
+    #interactivePanel .mcq-opt-btn > span:first-child { width: 30px !important; height: 30px !important; font-size: 14px !important; }
+    #interactivePanel .mcq-opt-btn > span:last-child { font-size: 15.5px !important; }
+  }
 </style>`;
 
 function enhanceWorksheetHtml(rawHtml) {
@@ -1852,6 +2151,14 @@ function enhanceWorksheetHtml(rawHtml) {
   }
   return html + WORKSHEET_VIBRANT_CSS;
 }
+
+let _wsPushedHistory = false;
+window.addEventListener('popstate', () => {
+  if (WorksheetState.activeId) {
+    _wsPushedHistory = false;
+    closeWorksheet();
+  }
+});
 
 function closeWorksheet(message) {
   if (WorksheetState.unsubscribeActive) {
@@ -1869,6 +2176,10 @@ function closeWorksheet(message) {
     viewer.setAttribute('aria-hidden', 'true');
   }
   document.body.classList.remove('ws-viewer-open');
+  if (_wsPushedHistory) {
+    _wsPushedHistory = false;
+    try { history.back(); } catch (_) {}
+  }
   if (message) showToast(message, 'warning', 4500);
 }
 
