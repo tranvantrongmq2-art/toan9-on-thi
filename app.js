@@ -26,6 +26,9 @@ const AppState = {
   db: null,
   useFirebase: false,
   selectedLevel: null, // 'tb' | 'kha' | 'tot' | 'xs'
+  auth: null,
+  currentUser: null,
+  isTeacher: false,
 };
 
 // ---- CHỦ ĐỀ ----
@@ -53,6 +56,9 @@ function initFirebase() {
         firebase.initializeApp(config);
       }
       AppState.db = firebase.firestore();
+      if (typeof firebase.auth === 'function') {
+        AppState.auth = firebase.auth();
+      }
       AppState.useFirebase = true;
       console.log('✅ Firebase khởi tạo thành công');
     } else {
@@ -818,53 +824,77 @@ function renderHome() {
   if (!app) return;
 
   app.innerHTML = `
-    <!-- BẢNG VINH DANH -->
-    <div class="home-section-label" style="margin-top:0;">🏆 Bảng Vinh Danh</div>
-    <div class="honor-board" id="honorBoard">
-      <div class="honor-loading"><div class="spinner"></div></div>
-    </div>
-
-    <!-- HERO -->
-    <div class="home-hero" style="margin-top:20px;">
-      <div class="home-hero-bg"></div>
-      <div class="home-hero-content">
-        <div class="home-hero-badge">🎓 Luyện thi tuyển sinh lớp 10</div>
-        <h1 class="home-hero-title">Ôn Tập Toán 9<br><span>Thông Minh</span></h1>
-        <p class="home-hero-sub">Luyện đề trắc nghiệm chuẩn cấu trúc thi — xem điểm ngay sau khi nộp bài</p>
+    <!-- KHO BÀI TẬP TƯƠNG TÁC (.HTML) — BẬT / TẮT THEO GIỜ -->
+    <section class="ws-hero-card">
+      <div>
+        <div class="ws-hero-badge">⏱️ Mở / khóa trực tiếp theo giờ ôn tập</div>
+        <h1 class="ws-hero-title">Kho Bài Tập Tương Tác</h1>
+        <p class="ws-hero-sub">Khi thầy thông báo mở đề, các em bấm vào bài tập đang <strong>Mở</strong> để làm ngay trên màn hình.</p>
       </div>
-      <div class="home-hero-deco">
-        <span class="deco-shape s1">π</span><span class="deco-shape s2">∫</span>
-        <span class="deco-shape s3">√</span><span class="deco-shape s4">∑</span><span class="deco-shape s5">△</span>
+      <div class="ws-summary-pill" id="wsSummaryPill">Đang tải danh sách...</div>
+    </section>
+
+    <div id="worksheetLibrary">
+      <div class="ws-empty-box">
+        <div class="spinner" style="margin:0 auto 10px;"></div>
+        <p>Đang tải danh sách bài tập...</p>
       </div>
     </div>
 
-    <!-- TÀI LIỆU -->
-    <div class="home-section-label" style="margin-top:24px;">📚 Tài Liệu Ôn Tập</div>
-    <div class="doc-library" id="docLibrary">
-      <div style="display:flex;justify-content:center;padding:20px;"><div class="spinner"></div></div>
-    </div>
-
-    <!-- THÔNG TIN HỌC SINH -->
-    <div class="home-info-card" style="margin-top:24px;">
-      <div class="home-info-icon">✏️</div>
-      <div class="home-info-fields">
-        <div class="home-field">
-          <label>Họ và tên</label>
-          <input class="home-input" id="studentName" type="text" placeholder="Nguyễn Văn An" autocomplete="name">
+    <!-- KHU ÔN TẬP TRẮC NGHIỆM TOÁN 9 (CŨ) — THU GỌN ĐỂ GIỮ TRANG CHỦ GỌN GÀNG -->
+    <details class="legacy-toggle">
+      <summary>📚 Khu ôn tập trắc nghiệm Toán 9 (đề cũ &amp; bảng vinh danh)</summary>
+      <div class="legacy-toggle-body">
+        <!-- BẢNG VINH DANH -->
+        <div class="home-section-label" style="margin-top:0;">🏆 Bảng Vinh Danh</div>
+        <div class="honor-board" id="honorBoard">
+          <div class="honor-loading"><div class="spinner"></div></div>
         </div>
-        <div class="home-field">
-          <label>Lớp</label>
-          <input class="home-input" id="studentClass" type="text" placeholder="9A, 9B2..." maxlength="10" autocomplete="off">
-        </div>
-      </div>
-    </div>
 
-    <!-- 4 KHU VỰC — mỗi khu vực 1 card gồm giới thiệu + bộ đề -->
-    <div class="home-section-label" style="margin-top:28px;">🎯 Chọn khu vực & làm bài</div>
-    <div id="allLevelZones"></div>
+        <!-- HERO -->
+        <div class="home-hero" style="margin-top:20px;">
+          <div class="home-hero-bg"></div>
+          <div class="home-hero-content">
+            <div class="home-hero-badge">🎓 Luyện thi tuyển sinh lớp 10</div>
+            <h2 class="home-hero-title">Ôn Tập Toán 9<br><span>Thông Minh</span></h2>
+            <p class="home-hero-sub">Luyện đề trắc nghiệm chuẩn cấu trúc thi — xem điểm ngay sau khi nộp bài</p>
+          </div>
+          <div class="home-hero-deco">
+            <span class="deco-shape s1">π</span><span class="deco-shape s2">∫</span>
+            <span class="deco-shape s3">√</span><span class="deco-shape s4">∑</span><span class="deco-shape s5">△</span>
+          </div>
+        </div>
+
+        <!-- TÀI LIỆU -->
+        <div class="home-section-label" style="margin-top:24px;">📚 Tài Liệu Ôn Tập</div>
+        <div class="doc-library" id="docLibrary">
+          <div style="display:flex;justify-content:center;padding:20px;"><div class="spinner"></div></div>
+        </div>
+
+        <!-- THÔNG TIN HỌC SINH -->
+        <div class="home-info-card" style="margin-top:24px;">
+          <div class="home-info-icon">✏️</div>
+          <div class="home-info-fields">
+            <div class="home-field">
+              <label>Họ và tên</label>
+              <input class="home-input" id="studentName" type="text" placeholder="Nguyễn Văn An" autocomplete="name">
+            </div>
+            <div class="home-field">
+              <label>Lớp</label>
+              <input class="home-input" id="studentClass" type="text" placeholder="9A, 9B2..." maxlength="10" autocomplete="off">
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 KHU VỰC — mỗi khu vực 1 card gồm giới thiệu + bộ đề -->
+        <div class="home-section-label" style="margin-top:28px;">🎯 Chọn khu vực &amp; làm bài</div>
+        <div id="allLevelZones"></div>
+      </div>
+    </details>
   `;
 
   setTimeout(() => {
+    loadWorksheetLibrary();
     loadHonorBoard();
     loadDocLibrary();
     renderAllLevelZones();
@@ -1307,6 +1337,366 @@ async function renderLevelSets(lvId) {
 }
 
 
+
+// ====================================================
+// TIỆN ÍCH ESCAPE HTML + KHO BÀI TẬP TƯƠNG TÁC (.HTML)
+// ====================================================
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+const WorksheetState = {
+  items: [],
+  filterGrade: 'all',
+  unsubscribeList: null,
+  unsubscribeActive: null,
+  activeId: null,
+  activeMeta: null,
+  tickTimer: null,
+};
+
+function getTimestampMs(val) {
+  if (!val) return null;
+  if (typeof val.toMillis === 'function') return val.toMillis();
+  if (typeof val === 'number') return val;
+  if (val.seconds) return val.seconds * 1000;
+  const parsed = Date.parse(val);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+function getWorksheetStatus(meta) {
+  const isFlagOpen = !!(meta && meta.isOpen);
+  const closeAtMs = getTimestampMs(meta && meta.closeAt);
+  const now = Date.now();
+  const expired = closeAtMs !== null && now >= closeAtMs;
+  const open = isFlagOpen && !expired;
+  const remainingMs = closeAtMs !== null ? Math.max(0, closeAtMs - now) : null;
+  return { open, isFlagOpen, expired, closeAtMs, remainingMs };
+}
+
+function formatRemaining(ms) {
+  if (ms === null || ms <= 0) return '00p 00s';
+  const totalSec = Math.ceil(ms / 1000);
+  const hours = Math.floor(totalSec / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  const pad = n => String(n).padStart(2, '0');
+  if (hours > 0) return `${hours}g ${pad(mins)}p ${pad(secs)}s`;
+  return `${pad(mins)}p ${pad(secs)}s`;
+}
+
+function formatShortDate(val) {
+  const ms = getTimestampMs(val);
+  if (!ms) return '';
+  return new Date(ms).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+function ensureWorksheetTick() {
+  if (WorksheetState.tickTimer) return;
+  WorksheetState.tickTimer = setInterval(() => {
+    // 1. Cập nhật đồng hồ đếm ngược trên danh sách
+    let statusChanged = false;
+    WorksheetState.items.forEach(item => {
+      const card = document.querySelector(`[data-ws-card="${item.id}"]`);
+      if (!card) return;
+      const st = getWorksheetStatus(item);
+      const wasOpen = card.dataset.wsOpen === '1';
+      if (wasOpen !== st.open) {
+        statusChanged = true;
+      }
+      const cd = card.querySelector('[data-ws-countdown]');
+      if (cd && st.open && st.remainingMs !== null) {
+        cd.textContent = '⏱ ' + formatRemaining(st.remainingMs);
+      }
+    });
+    if (statusChanged) {
+      renderWorksheetLibrary();
+    }
+
+    // 2. Nếu học sinh đang mở 1 bài có hẹn giờ và đã hết giờ -> tự đóng
+    if (WorksheetState.activeId && WorksheetState.activeMeta) {
+      const st = getWorksheetStatus(WorksheetState.activeMeta);
+      const timerEl = document.getElementById('wsViewerTimer');
+      if (!st.open) {
+        closeWorksheet('⏰ Đã hết giờ làm bài. Thầy đã khóa đề này!');
+      } else if (timerEl) {
+        if (st.remainingMs !== null) {
+          timerEl.style.display = '';
+          timerEl.textContent = '⏱ Còn ' + formatRemaining(st.remainingMs);
+        } else {
+          timerEl.style.display = 'none';
+        }
+      }
+    }
+  }, 1000);
+}
+
+function loadWorksheetLibrary() {
+  const el = document.getElementById('worksheetLibrary');
+  const summaryEl = document.getElementById('wsSummaryPill');
+  if (!el) return;
+
+  if (!AppState.useFirebase || !AppState.db) {
+    if (summaryEl) summaryEl.textContent = 'Chưa kết nối Firebase';
+    el.innerHTML = `
+      <div class="ws-empty-box">
+        <div style="font-size:2rem;margin-bottom:8px;">⚠️</div>
+        <p>Chưa kết nối được máy chủ Firebase. Vui lòng tải lại trang hoặc kiểm tra mạng.</p>
+      </div>`;
+    return;
+  }
+
+  if (WorksheetState.unsubscribeList) {
+    WorksheetState.unsubscribeList();
+    WorksheetState.unsubscribeList = null;
+  }
+
+  WorksheetState.unsubscribeList = AppState.db.collection('worksheets_meta').onSnapshot(
+    snap => {
+      const items = snap.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      items.sort((a, b) => (getTimestampMs(b.uploadedAt) || 0) - (getTimestampMs(a.uploadedAt) || 0));
+      WorksheetState.items = items;
+      renderWorksheetLibrary();
+      ensureWorksheetTick();
+    },
+    err => {
+      console.error('Lỗi tải danh sách bài tập:', err);
+      if (summaryEl) summaryEl.textContent = 'Lỗi tải dữ liệu';
+      el.innerHTML = `
+        <div class="ws-empty-box">
+          <div style="font-size:2rem;margin-bottom:8px;">⚠️</div>
+          <p>Không tải được danh sách bài tập (${escapeHtml(err.message)}).</p>
+          <p style="font-size:0.8rem;margin-top:6px;">Nếu vừa cài đặt dự án, hãy kiểm tra đã dán <code>firestore.rules</code> lên Firebase Console chưa.</p>
+        </div>`;
+    }
+  );
+}
+
+function setWorksheetGradeFilter(grade) {
+  WorksheetState.filterGrade = grade;
+  renderWorksheetLibrary();
+}
+
+function renderWorksheetLibrary() {
+  const el = document.getElementById('worksheetLibrary');
+  const summaryEl = document.getElementById('wsSummaryPill');
+  if (!el) return;
+
+  const allItems = WorksheetState.items;
+  const openTotal = allItems.filter(it => getWorksheetStatus(it).open).length;
+  if (summaryEl) {
+    summaryEl.textContent = allItems.length === 0
+      ? 'Chưa có bài tập'
+      : `🟢 ${openTotal} đang mở / ${allItems.length} bài`;
+  }
+
+  if (allItems.length === 0) {
+    el.innerHTML = `
+      <div class="ws-empty-box">
+        <div style="font-size:2.4rem;margin-bottom:8px;">📂</div>
+        <p style="font-weight:700;color:var(--text);">Thầy chưa đăng bài tập nào.</p>
+        <p style="font-size:0.85rem;margin-top:4px;">Khi thầy đăng bài và bật mở, danh sách sẽ hiện ngay tại đây!</p>
+      </div>`;
+    return;
+  }
+
+  const grades = ['all', ...new Set(allItems.map(i => i.grade || 'Khác'))];
+  if (!grades.includes(WorksheetState.filterGrade)) {
+    WorksheetState.filterGrade = 'all';
+  }
+  const filtered = WorksheetState.filterGrade === 'all'
+    ? allItems
+    : allItems.filter(i => (i.grade || 'Khác') === WorksheetState.filterGrade);
+
+  const filterHtml = grades.length > 2
+    ? `<div class="ws-filters">
+        ${grades.map(g => {
+          const active = WorksheetState.filterGrade === g ? 'active' : '';
+          const label = g === 'all' ? `Tất cả (${allItems.length})` : escapeHtml(g);
+          return `<button type="button" class="ws-filter-chip ${active}" onclick="setWorksheetGradeFilter(${JSON.stringify(g).replace(/"/g, '&quot;')})">${label}</button>`;
+        }).join('')}
+      </div>`
+    : '';
+
+  const noticeHtml = openTotal === 0
+    ? `<div class="alert alert-info mb-3" style="font-size:0.88rem;">
+        🔒 Hiện tại thầy đang <strong>khóa tất cả bài tập</strong>. Khi đến giờ ôn tập và thầy bật mở, các em không cần tải lại trang — nút làm bài sẽ tự sáng xanh!
+      </div>`
+    : '';
+
+  const cardsHtml = filtered.map(item => {
+    const st = getWorksheetStatus(item);
+    const safeId = escapeHtml(item.id);
+    const safeTitle = escapeHtml(item.title || 'Bài tập');
+    const safeGrade = escapeHtml(item.grade || 'Toán');
+    const safeDesc = item.description ? `<div class="ws-card-desc">${escapeHtml(item.description)}</div>` : '';
+    const statusPill = st.open
+      ? `<span class="ws-status-pill open">🟢 Đang mở</span>`
+      : `<span class="ws-status-pill closed">${st.expired ? '⏰ Hết giờ' : '🔒 Đang khóa'}</span>`;
+    const countdown = st.open && st.remainingMs !== null
+      ? `<span class="ws-countdown" data-ws-countdown>⏱ ${formatRemaining(st.remainingMs)}</span>`
+      : `<span>${escapeHtml(formatShortDate(item.uploadedAt))}</span>`;
+    const btn = st.open
+      ? `<button type="button" class="ws-open-btn open" data-ws-btn="${safeId}" onclick="openWorksheet('${safeId}')">▶ Mở làm bài</button>`
+      : `<button type="button" class="ws-open-btn closed" disabled>🔒 Chưa mở / Đã khóa</button>`;
+
+    return `
+      <div class="ws-card ${st.open ? 'is-open' : 'is-closed'}" data-ws-card="${safeId}" data-ws-open="${st.open ? '1' : '0'}">
+        <div class="ws-card-top">
+          <span class="ws-grade-tag">${safeGrade}</span>
+          ${statusPill}
+        </div>
+        <div class="ws-card-title">${safeTitle}</div>
+        ${safeDesc}
+        <div class="ws-card-meta">
+          <span>${item.sizeKB ? `${item.sizeKB} KB` : 'Bài tương tác'}</span>
+          ${countdown}
+        </div>
+        ${btn}
+      </div>
+    `;
+  }).join('');
+
+  el.innerHTML = `${noticeHtml}${filterHtml}<div class="ws-grid">${cardsHtml}</div>`;
+}
+
+async function openWorksheet(id) {
+  if (!AppState.useFirebase || !AppState.db) {
+    showToast('Chưa kết nối Firebase!', 'error');
+    return;
+  }
+  const meta = WorksheetState.items.find(it => it.id === id);
+  const st = getWorksheetStatus(meta);
+  if (!meta || !st.open) {
+    showToast('🔒 Bài tập này đang khóa hoặc đã hết giờ!', 'warning', 3000);
+    renderWorksheetLibrary();
+    return;
+  }
+
+  const btn = document.querySelector(`[data-ws-btn="${id}"]`);
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = '⏳ Đang mở bài...';
+  }
+
+  try {
+    const docSnap = await AppState.db.collection('worksheets_content').doc(id).get();
+    if (!docSnap.exists) {
+      showToast('Không tìm thấy nội dung bài tập này.', 'error');
+      return;
+    }
+    const data = docSnap.data();
+    if (!data || !data.htmlContent) {
+      showToast('Nội dung bài tập bị trống.', 'error');
+      return;
+    }
+
+    const viewer = document.getElementById('worksheetViewer');
+    const titleEl = document.getElementById('wsViewerTitle');
+    const timerEl = document.getElementById('wsViewerTimer');
+    const frame = document.getElementById('worksheetFrame');
+    if (!viewer || !frame) return;
+
+    titleEl.textContent = meta.title || 'Bài tập';
+    frame.srcdoc = data.htmlContent;
+    viewer.classList.add('active');
+    viewer.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('ws-viewer-open');
+
+    WorksheetState.activeId = id;
+    WorksheetState.activeMeta = meta;
+    if (timerEl) {
+      if (st.remainingMs !== null) {
+        timerEl.style.display = '';
+        timerEl.textContent = '⏱ Còn ' + formatRemaining(st.remainingMs);
+      } else {
+        timerEl.style.display = 'none';
+      }
+    }
+
+    // Lắng nghe trạng thái real-time: hễ thầy bấm Tắt là đóng ngay lập tức
+    if (WorksheetState.unsubscribeActive) {
+      WorksheetState.unsubscribeActive();
+    }
+    WorksheetState.unsubscribeActive = AppState.db.collection('worksheets_meta').doc(id).onSnapshot(
+      mSnap => {
+        if (!mSnap.exists) {
+          closeWorksheet('🔒 Bài tập này đã được thầy gỡ xuống.');
+          return;
+        }
+        const liveMeta = { id: mSnap.id, ...mSnap.data() };
+        WorksheetState.activeMeta = liveMeta;
+        const liveSt = getWorksheetStatus(liveMeta);
+        if (!liveSt.open) {
+          closeWorksheet(liveSt.expired
+            ? '⏰ Đã hết giờ làm bài. Thầy đã khóa đề này!'
+            : '🔒 Thầy vừa khóa bài tập này!');
+        }
+      },
+      () => {}
+    );
+  } catch (err) {
+    console.error('Lỗi mở bài tập:', err);
+    if (err.code === 'permission-denied') {
+      showToast('🔒 Bài tập này đang khóa hoặc đã hết giờ mở!', 'warning', 3500);
+    } else {
+      showToast('Lỗi mở bài tập: ' + err.message, 'error', 3500);
+    }
+  } finally {
+    if (btn && !WorksheetState.activeId) {
+      btn.disabled = false;
+      btn.textContent = '▶ Mở làm bài';
+    } else if (btn) {
+      btn.disabled = false;
+      btn.textContent = '▶ Mở làm bài';
+    }
+  }
+}
+
+async function reloadActiveWorksheet() {
+  if (!WorksheetState.activeId) return;
+  const id = WorksheetState.activeId;
+  try {
+    const docSnap = await AppState.db.collection('worksheets_content').doc(id).get();
+    if (!docSnap.exists) {
+      closeWorksheet('🔒 Bài tập không còn khả dụng.');
+      return;
+    }
+    const frame = document.getElementById('worksheetFrame');
+    if (frame) frame.srcdoc = docSnap.data().htmlContent || '';
+    showToast('↻ Đã tải lại bài tập từ đầu.', 'info', 2000);
+  } catch (err) {
+    if (err.code === 'permission-denied') {
+      closeWorksheet('🔒 Thầy đã khóa bài tập này hoặc đã hết giờ!');
+    } else {
+      showToast('Lỗi tải lại: ' + err.message, 'error');
+    }
+  }
+}
+
+function closeWorksheet(message) {
+  if (WorksheetState.unsubscribeActive) {
+    WorksheetState.unsubscribeActive();
+    WorksheetState.unsubscribeActive = null;
+  }
+  WorksheetState.activeId = null;
+  WorksheetState.activeMeta = null;
+
+  const viewer = document.getElementById('worksheetViewer');
+  const frame = document.getElementById('worksheetFrame');
+  if (frame) frame.srcdoc = '';
+  if (viewer) {
+    viewer.classList.remove('active');
+    viewer.setAttribute('aria-hidden', 'true');
+  }
+  document.body.classList.remove('ws-viewer-open');
+  if (message) showToast(message, 'warning', 4500);
+}
 
 // ====================================================
 // THƯ VIỆN TÀI LIỆU ÔN TẬP
@@ -2382,6 +2772,24 @@ async function debugStorage() {
 // ====================================================
 document.addEventListener('DOMContentLoaded', () => {
   initFirebase();
+  if (AppState.auth && AppState.db) {
+    AppState.auth.onAuthStateChanged(async user => {
+      AppState.currentUser = user || null;
+      AppState.isTeacher = false;
+      if (user) {
+        try {
+          const tDoc = await AppState.db.collection('teachers').doc(user.uid).get();
+          AppState.isTeacher = tDoc.exists;
+        } catch (e) {
+          AppState.isTeacher = false;
+        }
+      }
+      const navUpload = document.getElementById('navUpload');
+      if (navUpload) {
+        navUpload.style.display = AppState.isTeacher ? '' : 'none';
+      }
+    });
+  }
   if (document.getElementById('app')) {
     renderHome();
   }

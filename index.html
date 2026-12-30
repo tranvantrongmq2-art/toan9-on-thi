@@ -3,14 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Ôn Thi Toán Lớp 9 - Tuyển sinh Lớp 10</title>
-  <meta name="description" content="Hệ thống ôn tập trắc nghiệm Toán lớp 9 chuẩn bị thi tuyển sinh lớp 10">
+  <title>Kho Bài Tập Tương Tác &amp; Ôn Thi Toán — Thầy Trong</title>
+  <meta name="description" content="Kho bài tập tương tác và ôn tập Toán có cơ chế mở/khóa theo giờ của Thầy Trong">
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📐</text></svg>">
 
   <!-- Firebase SDK -->
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
   <!-- MathJax - render công thức toán -->
   <script>
@@ -31,17 +32,11 @@
     <nav class="nav">
       <a href="index.html" class="active"><span class="nav-emoji">🏠</span><span class="nav-label"> Làm bài</span></a>
       <a href="rank.html"><span class="nav-emoji">🏆</span><span class="nav-label"> Xếp hạng</span></a>
-      <!-- Nút Upload chỉ hiện với thầy đã đăng nhập -->
-      <a href="upload.html" id="navUpload" style="display:none;"><span class="nav-emoji">📤</span><span class="nav-label"> Upload đề</span></a>
+      <!-- Nút Quản lý chỉ hiện khi giáo viên đã đăng nhập Firebase Auth -->
+      <a href="upload.html" id="navUpload" style="display:none;"><span class="nav-emoji">📤</span><span class="nav-label"> Quản lý đề</span></a>
     </nav>
   </div>
 </header>
-<script>
-  // Hiện nút Upload nếu thầy đã xác thực trong phiên này
-  if (sessionStorage.getItem('teacher_auth') === '1') {
-    document.getElementById('navUpload').style.display = '';
-  }
-</script>
 <!-- ===== BANNER CHÀO MỸ QUÝ ===== -->
 <div class="mq-banner" id="mqBanner">
   <div class="mq-banner-inner">
@@ -60,6 +55,25 @@
   <!-- App container - JS sẽ render vào đây -->
   <div id="app"></div>
 </main>
+
+<!-- ===== FOOTER NHỎ (LỐI VÀO GIÁO VIÊN) ===== -->
+<footer class="site-footer">
+  <span>Học tập cùng Thầy Trong</span>
+  <a href="upload.html" class="teacher-entry-link">🔐 Quản lý đề (Giáo viên)</a>
+</footer>
+
+<!-- ===== TRÌNH MỞ BÀI TẬP TƯƠNG TÁC TOÀN MÀN HÌNH ===== -->
+<div id="worksheetViewer" class="ws-viewer" aria-hidden="true">
+  <div class="ws-viewer-bar">
+    <button type="button" class="ws-viewer-btn" onclick="closeWorksheet()">← Về danh sách</button>
+    <div class="ws-viewer-title-wrap">
+      <div id="wsViewerTitle" class="ws-viewer-title">Bài tập</div>
+      <span id="wsViewerTimer" class="ws-viewer-timer" style="display:none;"></span>
+    </div>
+    <button type="button" class="ws-viewer-btn ws-viewer-btn-ghost" onclick="reloadActiveWorksheet()" title="Tải lại bài tập">↻</button>
+  </div>
+  <iframe id="worksheetFrame" class="ws-viewer-frame" sandbox="allow-scripts allow-modals allow-forms" referrerpolicy="no-referrer" title="Bài tập tương tác"></iframe>
+</div>
 
 <!-- ===== TOAST CONTAINER ===== -->
 <div id="toastContainer" class="toast-container"></div>

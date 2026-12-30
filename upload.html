@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Upload Đề Thi - Ôn Thi Toán 9</title>
+  <title>Quản Lý Kho Bài Tập — Bật / Tắt Đề</title>
   <link rel="stylesheet" href="style.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📤</text></svg>">
 
@@ -17,49 +17,75 @@
   <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 
   <!-- Firebase SDK -->
- 
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 </head>
 <body>
 
-<!-- ===== MÀNN HÌNH ĐĂng NHẬP THẦY ===== -->
+<!-- ===== MÀN HÌNH ĐĂNG NHẬP GIÁO VIÊN (FIREBASE AUTH) ===== -->
 <div id="authOverlay" style="
   position:fixed;inset:0;z-index:9999;
   background:linear-gradient(135deg,#0f172a 0%,#1e293b 100%);
   align-items:center;justify-content:center;
-  display:none;
+  display:flex;padding:16px;
 ">
   <div style="
     background:#1e293b;border:1px solid #334155;border-radius:20px;
-    padding:48px 40px;max-width:400px;width:90%;text-align:center;
+    padding:36px 32px;max-width:440px;width:100%;text-align:center;
     box-shadow:0 25px 60px rgba(0,0,0,0.5);
   ">
-    <div style="font-size:3rem;margin-bottom:12px;">🔐</div>
-    <h2 style="color:#f1f5f9;font-size:1.4rem;margin-bottom:6px;">Khu vực của Thầy</h2>
-    <p style="color:#94a3b8;font-size:0.9rem;margin-bottom:28px;">Nhập mật khẩu để truy cập trang Upload đề</p>
+    <div style="font-size:2.8rem;margin-bottom:10px;">🔐</div>
+    <h2 style="color:#f1f5f9;font-size:1.35rem;margin-bottom:6px;">Đăng nhập Giáo viên</h2>
+    <p style="color:#94a3b8;font-size:0.88rem;margin-bottom:22px;">
+      Xác thực bằng tài khoản Firebase để upload và bật/tắt bài tập an toàn.
+    </p>
 
-    <input type="password" id="authPassword" placeholder="Nhập mật khẩu..."
-      style="
-        width:100%;padding:12px 16px;border-radius:10px;border:2px solid #334155;
-        background:#0f172a;color:#f1f5f9;font-size:1rem;margin-bottom:16px;
-        outline:none;box-sizing:border-box;text-align:center;letter-spacing:3px;
-      "
-      onkeydown="if(event.key==='Enter') checkAuth()"
-    >
+    <div id="authFormWrap">
+      <input type="email" id="authEmail" placeholder="Email giáo viên..." autocomplete="username"
+        style="
+          width:100%;padding:12px 14px;border-radius:10px;border:2px solid #334155;
+          background:#0f172a;color:#f1f5f9;font-size:0.95rem;margin-bottom:12px;
+          outline:none;box-sizing:border-box;
+        "
+        onkeydown="if(event.key==='Enter') document.getElementById('authPassword').focus()"
+      >
+      <input type="password" id="authPassword" placeholder="Mật khẩu..." autocomplete="current-password"
+        style="
+          width:100%;padding:12px 14px;border-radius:10px;border:2px solid #334155;
+          background:#0f172a;color:#f1f5f9;font-size:0.95rem;margin-bottom:14px;
+          outline:none;box-sizing:border-box;
+        "
+        onkeydown="if(event.key==='Enter') checkAuth()"
+      >
 
-    <div id="authError" style="color:#f87171;font-size:0.85rem;margin-bottom:12px;min-height:20px;"></div>
+      <div id="authError" style="color:#f87171;font-size:0.85rem;margin-bottom:12px;min-height:20px;line-height:1.45;"></div>
 
-    <div style="display:flex;gap:10px;justify-content:center;">
-      <button onclick="checkAuth()" style="
-        background:#3b82f6;color:white;border:none;padding:12px 28px;
-        border-radius:10px;font-size:1rem;font-weight:700;cursor:pointer;
-      ">✅ Xác nhận</button>
-      <button onclick="window.location.href='index.html'" style="
-        background:#334155;color:#94a3b8;border:none;padding:12px 28px;
-        border-radius:10px;font-size:1rem;cursor:pointer;
-      ">↩ Quay lại</button>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button id="btnAuthSubmit" onclick="checkAuth()" style="
+          background:#3b82f6;color:white;border:none;padding:11px 26px;
+          border-radius:10px;font-size:0.95rem;font-weight:700;cursor:pointer;
+        ">✅ Đăng nhập</button>
+        <button onclick="window.location.href='index.html'" style="
+          background:#334155;color:#cbd5e1;border:none;padding:11px 22px;
+          border-radius:10px;font-size:0.95rem;cursor:pointer;
+        ">↩ Trang chủ</button>
+      </div>
+    </div>
+
+    <div id="authSetupBox" style="display:none;text-align:left;background:#0f172a;border:1px solid #475569;border-radius:12px;padding:14px;margin-top:16px;color:#e2e8f0;font-size:0.83rem;line-height:1.55;">
+      <div style="font-weight:700;color:#fbbf24;margin-bottom:6px;">⚠️ Tài khoản chưa được cấp quyền giáo viên</div>
+      <p style="margin-bottom:8px;">Vào <strong>Firebase Console → Firestore Database</strong>, tạo collection <code>teachers</code> và thêm document có ID đúng bằng UID dưới đây:</p>
+      <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px;">
+        <code id="authPendingUid" style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#1e293b;color:#93c5fd;padding:6px 8px;border-color:#334155;"></code>
+        <button type="button" onclick="copyTeacherUid()" style="background:#334155;color:#f8fafc;border:none;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:0.78rem;font-weight:700;">Copy</button>
+      </div>
+      <p style="color:#94a3b8;margin-bottom:10px;">(Bên trong document thêm 1 field bất kỳ, ví dụ <code>role</code> = <code>"teacher"</code>.)</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" onclick="window.location.reload()" style="background:#10b981;color:#fff;border:none;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer;">↻ Kiểm tra lại</button>
+        <button type="button" onclick="teacherLogout()" style="background:#334155;color:#f87171;border:none;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer;">Đăng xuất</button>
+      </div>
     </div>
   </div>
 </div>
@@ -86,6 +112,122 @@
 </header>
 
 <main class="main">
+
+  <!-- ===== UPLOAD FILE BÀI TẬP TƯƠNG TÁC (.HTML) ===== -->
+  <div class="card mb-4">
+    <div class="card-header">
+      <h2>📤 Đăng file bài tập tương tác (.html)</h2>
+    </div>
+    <div class="card-body">
+      <div class="alert alert-info mb-3" style="font-size:0.88rem;">
+        🔒 File HTML sẽ được lưu bảo mật trên Firestore (<strong>không tạo link public</strong>). Học sinh chỉ mở được bài khi thầy bấm <strong>Bật mở</strong>. Giới hạn an toàn: dưới <strong>900 KB / file</strong>.
+      </div>
+
+      <div class="doc-upload-zone" id="wsUploadZone" onclick="document.getElementById('wsFileInput').click()">
+        <div style="font-size:2.4rem;margin-bottom:8px;">📄</div>
+        <h3 style="font-size:1rem;margin-bottom:4px;">Kéo thả hoặc bấm chọn file .html bài tập</h3>
+        <p style="font-size:0.82rem;color:var(--text-muted);">Hỗ trợ: file .html, .htm độc lập · Khuyên dùng &lt; 900 KB</p>
+        <input type="file" id="wsFileInput" accept=".html,.htm,text/html" onchange="handleWorksheetFileSelect(event)">
+      </div>
+
+      <div id="wsFileStatus" class="hidden mt-3"></div>
+
+      <div class="ws-form-grid mt-3">
+        <div class="form-group">
+          <label>🏷️ Tên bài tập hiển thị</label>
+          <input type="text" class="form-control" id="wsTitle" maxlength="150"
+            placeholder="VD: Ôn thi Toán 7 — Đề số 2">
+        </div>
+        <div class="form-group">
+          <label>🎓 Khối / Lớp</label>
+          <select class="form-control" id="wsGrade">
+            <option value="Toán 6">Toán 6</option>
+            <option value="Toán 7" selected>Toán 7</option>
+            <option value="Toán 8">Toán 8</option>
+            <option value="Toán 9">Toán 9</option>
+            <option value="Toán 10">Toán 10</option>
+            <option value="Toán 11">Toán 11</option>
+            <option value="Toán 12">Toán 12</option>
+            <option value="Khác">Khác</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group mt-2">
+        <label>📝 Mô tả ngắn (tuỳ chọn)</label>
+        <input type="text" class="form-control" id="wsDescription" maxlength="300"
+          placeholder="VD: 28 câu trắc nghiệm + 6 ý tự luận điền khuyết...">
+      </div>
+
+      <div class="ws-form-grid mt-2">
+        <div class="form-group">
+          <label>🔘 Trạng thái sau khi lưu</label>
+          <select class="form-control" id="wsOpenNow">
+            <option value="0" selected>🔒 Khóa sẵn (chờ đến giờ mới bật)</option>
+            <option value="1">🟢 Mở ngay cho học sinh làm</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>⏱️ Tự động khóa sau (nếu mở ngay)</label>
+          <select class="form-control" id="wsDuration">
+            <option value="0" selected>Không hẹn giờ (tự bấm tắt tay)</option>
+            <option value="30">30 phút</option>
+            <option value="45">45 phút</option>
+            <option value="60">60 phút (1 giờ)</option>
+            <option value="90">90 phút</option>
+            <option value="120">2 giờ</option>
+            <option value="180">3 giờ</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:10px;margin-top:16px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" id="btnSaveWs" onclick="saveWorksheet()" disabled>
+          💾 Lưu lên kho đề
+        </button>
+        <button type="button" class="btn btn-outline" id="btnPreviewWsDraft" onclick="previewDraftWorksheet()" disabled>
+          👁️ Xem thử
+        </button>
+        <button type="button" class="btn btn-outline" onclick="resetWorksheetUpload()">↺ Làm lại</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== BẢNG ĐIỀU KHIỂN BẬT / TẮT BÀI TẬP ===== -->
+  <div class="card mb-4">
+    <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+      <h2>🎛️ Điều khiển Bật / Tắt bài tập</h2>
+      <span id="wsManageSummary" style="font-size:0.84rem;font-weight:700;color:var(--text-muted);">Đang tải...</span>
+    </div>
+    <div class="card-body">
+      <div class="ws-quick-bar">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:0.85rem;">
+          <label for="wsQuickDuration" style="font-weight:700;">⏱️ Khi bấm Bật:</label>
+          <select id="wsQuickDuration" class="form-control" style="width:auto;padding:6px 10px;font-size:0.84rem;">
+            <option value="0">Giữ mở đến khi tắt tay</option>
+            <option value="30">Tự tắt sau 30 phút</option>
+            <option value="45">Tự tắt sau 45 phút</option>
+            <option value="60">Tự tắt sau 60 phút</option>
+            <option value="90">Tự tắt sau 90 phút</option>
+            <option value="120">Tự tắt sau 2 giờ</option>
+          </select>
+        </div>
+        <div class="ws-quick-actions">
+          <button type="button" class="ws-toggle-btn turn-on" onclick="setAllWorksheetsOpen(true)">🟢 Bật tất cả</button>
+          <button type="button" class="ws-toggle-btn turn-off" onclick="setAllWorksheetsOpen(false)">🔒 Tắt tất cả</button>
+        </div>
+      </div>
+
+      <div id="wsManageList" class="ws-manage-list">
+        <div class="loading"><div class="spinner"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== CÔNG CỤ UPLOAD CŨ (.DOCX / PDF TOÁN 9) ===== -->
+  <details class="legacy-toggle">
+    <summary>📦 Công cụ cũ: Upload bộ đề trắc nghiệm (.docx) &amp; tài liệu PDF Toán 9</summary>
+    <div class="legacy-toggle-body">
 
   <!-- HƯỚNG DẪN ĐỊNH DẠNG -->
   <div class="card mb-4">
@@ -341,7 +483,22 @@
     </div>
   </div>
 
+    </div><!-- end .legacy-toggle-body -->
+  </details><!-- end .legacy-toggle -->
+
 </main>
+
+<!-- ===== MODAL XEM THỬ FILE HTML ===== -->
+<div id="wsPreviewModal" class="ws-viewer" aria-hidden="true">
+  <div class="ws-viewer-bar">
+    <button type="button" class="ws-viewer-btn" onclick="closeWorksheetPreview()">✕ Đóng xem thử</button>
+    <div class="ws-viewer-title-wrap">
+      <div id="wsPreviewTitle" class="ws-viewer-title">Xem thử bài tập</div>
+    </div>
+    <span class="ws-viewer-timer" style="background:#38bdf8;">Chế độ xem thử</span>
+  </div>
+  <iframe id="wsPreviewFrame" class="ws-viewer-frame" sandbox="allow-scripts allow-modals allow-forms" referrerpolicy="no-referrer" title="Xem thử bài tập"></iframe>
+</div>
 
 <div id="toastContainer" class="toast-container"></div>
 
@@ -1278,9 +1435,29 @@ async function confirmDeleteResults() {
 }
 
 // Khởi động
+let teacherDataStarted = false;
+
+function startTeacherDashboard() {
+  if (teacherDataStarted) return;
+  teacherDataStarted = true;
+  initWorksheetManager();
+  loadDataOverview();
+  loadDocManageList();
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   initFirebase();
-  setTimeout(() => { loadDataOverview(); loadDocManageList(); }, 600);
+
+  // Setup drag & drop cho zone bài tập HTML
+  const wsZone = document.getElementById('wsUploadZone');
+  if (wsZone) {
+    wsZone.addEventListener('dragover', e => { e.preventDefault(); wsZone.classList.add('dragover'); });
+    wsZone.addEventListener('dragleave', () => wsZone.classList.remove('dragover'));
+    wsZone.addEventListener('drop', e => {
+      e.preventDefault(); wsZone.classList.remove('dragover');
+      const f = e.dataTransfer.files[0]; if (f) handleWorksheetFile(f);
+    });
+  }
 
   // Setup drag & drop cho zone tài liệu (phải chờ DOM sẵn sàng)
   const docZone = document.getElementById('docUploadZone');
@@ -1292,6 +1469,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const f = e.dataTransfer.files[0]; if (f) handleDocFile(f);
     });
   }
+
+  // Khởi tạo theo dõi Firebase Auth (thay cho mật khẩu cứng)
+  initTeacherAuth();
 });
 
 // ====================================================
@@ -1476,45 +1656,504 @@ async function deleteStudyDoc(id, title) {
 
 </div><!-- end #mainContent -->
 
-<!-- ===== XÁC THỰC THẦY ===== -->
+<!-- ===== QUẢN LÝ KHO BÀI TẬP HTML + XÁC THỰC FIREBASE AUTH ===== -->
 <script>
-  // ⚙️ ĐỔI MẬT KHẨU Ở ĐÂY
-  const TEACHER_PASSWORD = 'thaytrongmath';
+  const WS_MAX_BYTES = 900 * 1024; // 900 KB an toàn dưới giới hạn 1 MiB của Firestore
+  let wsDraft = null; // { fileName, htmlContent, sizeBytes, sizeKB }
+  let wsManageItems = [];
+  let wsUnsubManage = null;
+  let wsManageTick = null;
 
-  function checkAuth() {
-    const input = document.getElementById('authPassword').value;
-    const errEl = document.getElementById('authError');
-    if (input === TEACHER_PASSWORD) {
-      sessionStorage.setItem('teacher_auth', '1');
-      document.getElementById('authOverlay').style.display = 'none';
-      document.getElementById('mainContent').style.display = 'block';
-      errEl.textContent = '';
-    } else {
-      errEl.textContent = '❌ Mật khẩu không đúng, thử lại!';
-      document.getElementById('authPassword').value = '';
-      document.getElementById('authPassword').focus();
-      document.getElementById('authPassword').style.borderColor = '#f87171';
-      setTimeout(() => {
-        document.getElementById('authPassword').style.borderColor = '#334155';
-      }, 1500);
+  function safeText(s) {
+    return typeof escapeHtml === 'function' ? escapeHtml(s) : String(s ?? '');
+  }
+
+  function handleWorksheetFileSelect(event) {
+    const f = event.target.files[0];
+    if (f) handleWorksheetFile(f);
+  }
+
+  function extractHtmlTitle(html, fallbackName) {
+    try {
+      const m = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+      if (m && m[1]) {
+        const tmp = document.createElement('textarea');
+        tmp.innerHTML = m[1].trim();
+        const cleaned = tmp.value.replace(/\s+/g, ' ').trim();
+        if (cleaned) return cleaned.slice(0, 150);
+      }
+    } catch (e) {}
+    return String(fallbackName || 'Bài tập mới').replace(/\.(html|htm)$/i, '').slice(0, 150);
+  }
+
+  function handleWorksheetFile(file) {
+    const statusEl = document.getElementById('wsFileStatus');
+    const name = file.name || 'bai-tap.html';
+    if (!/\.(html|htm)$/i.test(name)) {
+      statusEl.className = 'alert alert-danger mt-3';
+      statusEl.textContent = '❌ Vui lòng chọn đúng file có đuôi .html hoặc .htm!';
+      wsDraft = null;
+      updateWsDraftButtons();
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = e => {
+      const htmlContent = String(e.target.result || '');
+      const byteSize = new Blob([htmlContent]).size;
+      const sizeKB = Math.max(1, Math.round(byteSize / 1024));
+
+      if (!htmlContent.trim()) {
+        statusEl.className = 'alert alert-danger mt-3';
+        statusEl.textContent = '❌ File HTML đang bị trống!';
+        wsDraft = null;
+        updateWsDraftButtons();
+        return;
+      }
+
+      if (byteSize > WS_MAX_BYTES) {
+        statusEl.className = 'alert alert-danger mt-3';
+        statusEl.innerHTML = `❌ File nặng <strong>${sizeKB} KB</strong>, vượt mức an toàn 900 KB của Firestore (giới hạn 1 MB/document). Hãy nén bớt ảnh nhúng base64 trong file nếu có.`;
+        wsDraft = null;
+        updateWsDraftButtons();
+        return;
+      }
+
+      wsDraft = {
+        fileName: name.slice(0, 200),
+        htmlContent,
+        sizeBytes: byteSize,
+        sizeKB,
+      };
+
+      const titleInput = document.getElementById('wsTitle');
+      if (titleInput && !titleInput.value.trim()) {
+        titleInput.value = extractHtmlTitle(htmlContent, name);
+      }
+
+      statusEl.className = 'alert alert-success mt-3';
+      statusEl.innerHTML = `✅ Đã đọc file <strong>${safeText(name)}</strong> · Dung lượng: <strong>${sizeKB} KB</strong> / 900 KB`;
+      updateWsDraftButtons();
+    };
+    reader.onerror = () => {
+      statusEl.className = 'alert alert-danger mt-3';
+      statusEl.textContent = '❌ Không đọc được file. Vui lòng thử lại.';
+      wsDraft = null;
+      updateWsDraftButtons();
+    };
+    reader.readAsText(file, 'utf-8');
+  }
+
+  function updateWsDraftButtons() {
+    const enabled = !!wsDraft;
+    const btnSave = document.getElementById('btnSaveWs');
+    const btnPrev = document.getElementById('btnPreviewWsDraft');
+    if (btnSave) btnSave.disabled = !enabled;
+    if (btnPrev) btnPrev.disabled = !enabled;
+  }
+
+  function previewDraftWorksheet() {
+    if (!wsDraft) return;
+    const title = (document.getElementById('wsTitle').value || '').trim() || wsDraft.fileName;
+    openWorksheetPreview(title, wsDraft.htmlContent);
+  }
+
+  function openWorksheetPreview(title, htmlContent) {
+    const modal = document.getElementById('wsPreviewModal');
+    const titleEl = document.getElementById('wsPreviewTitle');
+    const frame = document.getElementById('wsPreviewFrame');
+    if (!modal || !frame) return;
+    titleEl.textContent = title || 'Xem thử bài tập';
+    frame.srcdoc = htmlContent || '';
+    modal.classList.add('active');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('ws-viewer-open');
+  }
+
+  function closeWorksheetPreview() {
+    const modal = document.getElementById('wsPreviewModal');
+    const frame = document.getElementById('wsPreviewFrame');
+    if (frame) frame.srcdoc = '';
+    if (modal) {
+      modal.classList.remove('active');
+      modal.setAttribute('aria-hidden', 'true');
+    }
+    document.body.classList.remove('ws-viewer-open');
+  }
+
+  function resetWorksheetUpload() {
+    wsDraft = null;
+    document.getElementById('wsFileInput').value = '';
+    document.getElementById('wsTitle').value = '';
+    document.getElementById('wsDescription').value = '';
+    document.getElementById('wsOpenNow').value = '0';
+    document.getElementById('wsDuration').value = '0';
+    const st = document.getElementById('wsFileStatus');
+    st.className = 'hidden mt-3';
+    st.textContent = '';
+    updateWsDraftButtons();
+  }
+
+  function buildCloseAtTimestamp(minutes) {
+    const m = parseInt(minutes, 10) || 0;
+    if (m <= 0) return null;
+    return firebase.firestore.Timestamp.fromMillis(Date.now() + m * 60 * 1000);
+  }
+
+  async function saveWorksheet() {
+    if (!wsDraft) {
+      showToast('Hãy chọn file .html trước!', 'warning');
+      return;
+    }
+    if (!AppState.useFirebase || !AppState.db || !AppState.currentUser) {
+      showToast('Cần đăng nhập Firebase giáo viên để lưu bài tập!', 'error');
+      return;
+    }
+
+    const title = (document.getElementById('wsTitle').value || '').trim().slice(0, 150);
+    if (!title) {
+      showToast('Vui lòng nhập tên bài tập!', 'warning');
+      document.getElementById('wsTitle').focus();
+      return;
+    }
+    const grade = (document.getElementById('wsGrade').value || 'Khác').slice(0, 40);
+    const description = (document.getElementById('wsDescription').value || '').trim().slice(0, 300);
+    const isOpen = document.getElementById('wsOpenNow').value === '1';
+    const durationMins = parseInt(document.getElementById('wsDuration').value, 10) || 0;
+    const closeAt = isOpen ? buildCloseAtTimestamp(durationMins) : null;
+
+    const btn = document.getElementById('btnSaveWs');
+    btn.disabled = true;
+    btn.textContent = '⏳ Đang lưu...';
+
+    const id = 'ws_' + Date.now();
+    const uid = AppState.currentUser.uid;
+    const nowTs = firebase.firestore.FieldValue.serverTimestamp();
+
+    try {
+      const batch = AppState.db.batch();
+      batch.set(AppState.db.collection('worksheets_meta').doc(id), {
+        title,
+        grade,
+        description,
+        fileName: wsDraft.fileName,
+        sizeKB: wsDraft.sizeKB,
+        isOpen,
+        closeAt,
+        uploadedAt: nowTs,
+        updatedAt: nowTs,
+        createdBy: uid,
+      });
+      batch.set(AppState.db.collection('worksheets_content').doc(id), {
+        htmlContent: wsDraft.htmlContent,
+        isOpen,
+        closeAt,
+        updatedAt: nowTs,
+        createdBy: uid,
+      });
+      await batch.commit();
+
+      showToast(isOpen ? `✅ Đã lưu và MỞ "${title}"!` : `✅ Đã lưu "${title}" (đang khóa, sẵn sàng bật khi cần).`, 'success', 3500);
+      resetWorksheetUpload();
+    } catch (err) {
+      console.error('Lỗi lưu bài tập HTML:', err);
+      showToast('❌ Lỗi lưu: ' + err.message, 'error', 4500);
+      btn.disabled = false;
+    } finally {
+      btn.textContent = '💾 Lưu lên kho đề';
     }
   }
 
-  function teacherLogout() {
-    sessionStorage.removeItem('teacher_auth');
+  function initWorksheetManager() {
+    const listEl = document.getElementById('wsManageList');
+    if (!listEl || !AppState.useFirebase || !AppState.db) return;
+
+    if (wsUnsubManage) wsUnsubManage();
+    wsUnsubManage = AppState.db.collection('worksheets_meta').onSnapshot(
+      snap => {
+        const items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        items.sort((a, b) => (getTimestampMs(b.uploadedAt) || 0) - (getTimestampMs(a.uploadedAt) || 0));
+        wsManageItems = items;
+        renderWorksheetManageList();
+        if (!wsManageTick) {
+          wsManageTick = setInterval(() => {
+            let changed = false;
+            wsManageItems.forEach(item => {
+              const row = document.querySelector(`[data-wsm-row="${item.id}"]`);
+              if (!row) return;
+              const st = getWorksheetStatus(item);
+              if ((row.dataset.wsmOpen === '1') !== st.open) changed = true;
+              const cd = row.querySelector('[data-wsm-countdown]');
+              if (cd && st.open && st.remainingMs !== null) {
+                cd.textContent = '⏱ Còn ' + formatRemaining(st.remainingMs);
+              }
+            });
+            if (changed) renderWorksheetManageList();
+          }, 1000);
+        }
+      },
+      err => {
+        listEl.innerHTML = `<div class="alert alert-danger">❌ Lỗi tải danh sách: ${safeText(err.message)}</div>`;
+      }
+    );
+  }
+
+  function renderWorksheetManageList() {
+    const listEl = document.getElementById('wsManageList');
+    const summaryEl = document.getElementById('wsManageSummary');
+    if (!listEl) return;
+
+    const openCount = wsManageItems.filter(it => getWorksheetStatus(it).open).length;
+    if (summaryEl) {
+      summaryEl.textContent = wsManageItems.length === 0
+        ? 'Chưa có bài tập'
+        : `🟢 Đang mở: ${openCount} / ${wsManageItems.length} bài`;
+    }
+
+    if (wsManageItems.length === 0) {
+      listEl.innerHTML = `<div class="ws-empty-box"><p>Chưa có file bài tập nào. Hãy tải file <code>.html</code> ở khung phía trên nhé!</p></div>`;
+      return;
+    }
+
+    listEl.innerHTML = wsManageItems.map(item => {
+      const st = getWorksheetStatus(item);
+      const id = safeText(item.id);
+      const title = safeText(item.title || 'Bài tập');
+      const grade = safeText(item.grade || 'Khác');
+      const statusHtml = st.open
+        ? `<span class="ws-status-pill open">🟢 Đang mở</span>`
+        : `<span class="ws-status-pill closed">${st.expired ? '⏰ Đã hết giờ' : '🔒 Đang khóa'}</span>`;
+      const timerHtml = st.open && st.remainingMs !== null
+        ? `<span class="ws-countdown" data-wsm-countdown>⏱ Còn ${formatRemaining(st.remainingMs)}</span>`
+        : '';
+
+      return `
+        <div class="ws-manage-item ${st.open ? 'is-open' : ''}" data-wsm-row="${id}" data-wsm-open="${st.open ? '1' : '0'}">
+          <div class="ws-manage-info">
+            <div class="ws-manage-title">${title}</div>
+            <div class="ws-manage-meta">
+              <span class="ws-grade-tag">${grade}</span>
+              ${statusHtml}
+              ${timerHtml}
+              <span>${item.sizeKB ? `${item.sizeKB} KB` : ''}</span>
+              <span>${safeText(formatShortDate(item.uploadedAt))}</span>
+            </div>
+          </div>
+          <div class="ws-manage-actions">
+            <button type="button" class="ws-toggle-btn ${st.open ? 'turn-off' : 'turn-on'}"
+              onclick="toggleWorksheetOpen('${id}', ${st.open ? 'true' : 'false'})">
+              ${st.open ? '🔒 Tắt ngay' : '🟢 Bật mở'}
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="previewSavedWorksheet('${id}')">👁️ Xem</button>
+            <button type="button" class="btn btn-outline btn-sm" style="color:var(--danger);border-color:#fecaca;" onclick="deleteWorksheet('${id}')">🗑️</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  async function toggleWorksheetOpen(id, currentlyOpen) {
+    if (!AppState.db || !AppState.isTeacher) return;
+    const nextOpen = !currentlyOpen;
+    const mins = nextOpen ? (parseInt(document.getElementById('wsQuickDuration').value, 10) || 0) : 0;
+    const closeAt = nextOpen ? buildCloseAtTimestamp(mins) : null;
+    const nowTs = firebase.firestore.FieldValue.serverTimestamp();
+
+    try {
+      const batch = AppState.db.batch();
+      batch.update(AppState.db.collection('worksheets_meta').doc(id), {
+        isOpen: nextOpen,
+        closeAt,
+        updatedAt: nowTs,
+      });
+      batch.update(AppState.db.collection('worksheets_content').doc(id), {
+        isOpen: nextOpen,
+        closeAt,
+        updatedAt: nowTs,
+      });
+      await batch.commit();
+      showToast(
+        nextOpen
+          ? (mins > 0 ? `🟢 Đã bật mở (tự tắt sau ${mins} phút)!` : '🟢 Đã bật mở bài tập!')
+          : '🔒 Đã tắt & khóa bài tập ngay!',
+        'success',
+        2500
+      );
+    } catch (err) {
+      showToast('❌ Lỗi cập nhật trạng thái: ' + err.message, 'error', 4000);
+    }
+  }
+
+  async function setAllWorksheetsOpen(openState) {
+    if (!AppState.db || !AppState.isTeacher || wsManageItems.length === 0) return;
+    const confirmMsg = openState
+      ? `Bật mở TẤT CẢ ${wsManageItems.length} bài tập cho học sinh?`
+      : `TẮT & KHÓA toàn bộ ${wsManageItems.length} bài tập ngay lập tức?`;
+    if (!confirm(confirmMsg)) return;
+
+    const mins = openState ? (parseInt(document.getElementById('wsQuickDuration').value, 10) || 0) : 0;
+    const closeAt = openState ? buildCloseAtTimestamp(mins) : null;
+    const nowTs = firebase.firestore.FieldValue.serverTimestamp();
+
+    try {
+      // Firestore batch tối đa 500 ops; mỗi bài 2 ops -> chia nhóm 200 bài
+      for (let i = 0; i < wsManageItems.length; i += 200) {
+        const chunk = wsManageItems.slice(i, i + 200);
+        const batch = AppState.db.batch();
+        chunk.forEach(item => {
+          batch.update(AppState.db.collection('worksheets_meta').doc(item.id), { isOpen: openState, closeAt, updatedAt: nowTs });
+          batch.update(AppState.db.collection('worksheets_content').doc(item.id), { isOpen: openState, closeAt, updatedAt: nowTs });
+        });
+        await batch.commit();
+      }
+      showToast(openState ? '🟢 Đã bật mở tất cả bài tập!' : '🔒 Đã khóa toàn bộ bài tập!', 'success', 2500);
+    } catch (err) {
+      showToast('❌ Lỗi cập nhật hàng loạt: ' + err.message, 'error', 4000);
+    }
+  }
+
+  async function previewSavedWorksheet(id) {
+    if (!AppState.db) return;
+    const meta = wsManageItems.find(it => it.id === id);
+    try {
+      const snap = await AppState.db.collection('worksheets_content').doc(id).get();
+      if (!snap.exists) {
+        showToast('Không tìm thấy nội dung file.', 'error');
+        return;
+      }
+      openWorksheetPreview((meta && meta.title) || 'Xem thử', snap.data().htmlContent || '');
+    } catch (err) {
+      showToast('❌ Lỗi tải xem thử: ' + err.message, 'error');
+    }
+  }
+
+  async function deleteWorksheet(id) {
+    const meta = wsManageItems.find(it => it.id === id);
+    const label = meta ? meta.title : id;
+    if (!confirm(`⚠️ Xóa vĩnh viễn bài tập "${label}"?\n\nHành động này không thể hoàn tác.`)) return;
+
+    try {
+      const batch = AppState.db.batch();
+      batch.delete(AppState.db.collection('worksheets_meta').doc(id));
+      batch.delete(AppState.db.collection('worksheets_content').doc(id));
+      await batch.commit();
+      showToast(`🗑️ Đã xóa "${label}"`, 'success', 2500);
+    } catch (err) {
+      showToast('❌ Lỗi xóa: ' + err.message, 'error', 4000);
+    }
+  }
+
+  // ===== XÁC THỰC GIÁO VIÊN BẰNG FIREBASE AUTH =====
+  function translateAuthError(code) {
+    switch (code) {
+      case 'auth/invalid-email': return 'Email không đúng định dạng.';
+      case 'auth/user-not-found':
+      case 'auth/wrong-password':
+      case 'auth/invalid-login-credentials':
+      case 'auth/invalid-credential':
+        return 'Email hoặc mật khẩu không đúng.';
+      case 'auth/too-many-requests': return 'Thử sai quá nhiều lần. Vui lòng chờ vài phút rồi thử lại.';
+      case 'auth/operation-not-allowed': return 'Chưa bật đăng nhập Email/Password trong Firebase Console.';
+      default: return 'Đăng nhập thất bại (' + (code || 'unknown') + ').';
+    }
+  }
+
+  function showAuthOverlay(showSetup, uid) {
+    document.getElementById('authOverlay').style.display = 'flex';
+    document.getElementById('mainContent').style.display = 'none';
+    const setupBox = document.getElementById('authSetupBox');
+    const formWrap = document.getElementById('authFormWrap');
+    if (showSetup) {
+      formWrap.style.display = 'none';
+      setupBox.style.display = 'block';
+      document.getElementById('authPendingUid').textContent = uid || '';
+    } else {
+      formWrap.style.display = 'block';
+      setupBox.style.display = 'none';
+    }
+  }
+
+  function showTeacherDashboard() {
+    document.getElementById('authOverlay').style.display = 'none';
+    document.getElementById('mainContent').style.display = 'block';
+    startTeacherDashboard();
+  }
+
+  function initTeacherAuth() {
+    const errEl = document.getElementById('authError');
+    if (!AppState.auth || !AppState.db) {
+      showAuthOverlay(false);
+      errEl.textContent = '❌ Chưa nạp được Firebase Auth SDK.';
+      return;
+    }
+
+    AppState.auth.onAuthStateChanged(async user => {
+      AppState.currentUser = user || null;
+      AppState.isTeacher = false;
+
+      if (!user) {
+        if (wsUnsubManage) { wsUnsubManage(); wsUnsubManage = null; }
+        showAuthOverlay(false);
+        return;
+      }
+
+      try {
+        const tDoc = await AppState.db.collection('teachers').doc(user.uid).get();
+        if (tDoc.exists) {
+          AppState.isTeacher = true;
+          showTeacherDashboard();
+        } else {
+          showAuthOverlay(true, user.uid);
+        }
+      } catch (err) {
+        errEl.textContent = '❌ Không kiểm tra được quyền giáo viên: ' + err.message;
+        showAuthOverlay(false);
+      }
+    });
+  }
+
+  async function checkAuth() {
+    const email = (document.getElementById('authEmail').value || '').trim();
+    const password = document.getElementById('authPassword').value || '';
+    const errEl = document.getElementById('authError');
+    const btn = document.getElementById('btnAuthSubmit');
+
+    if (!email || !password) {
+      errEl.textContent = 'Vui lòng nhập đầy đủ email và mật khẩu.';
+      return;
+    }
+    errEl.textContent = '';
+    btn.disabled = true;
+    btn.textContent = '⏳ Đang xác thực...';
+
+    try {
+      await AppState.auth.signInWithEmailAndPassword(email, password);
+    } catch (err) {
+      errEl.textContent = '❌ ' + translateAuthError(err.code);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '✅ Đăng nhập';
+    }
+  }
+
+  async function copyTeacherUid() {
+    const uid = document.getElementById('authPendingUid').textContent;
+    if (!uid) return;
+    try {
+      await navigator.clipboard.writeText(uid);
+      showToast('Đã copy UID!', 'success', 2000);
+    } catch (e) {
+      prompt('Copy UID giáo viên:', uid);
+    }
+  }
+
+  async function teacherLogout() {
+    if (wsUnsubManage) { wsUnsubManage(); wsUnsubManage = null; }
+    try {
+      if (AppState.auth) await AppState.auth.signOut();
+    } catch (e) {}
     window.location.href = 'index.html';
   }
-
-  (function() {
-    if (sessionStorage.getItem('teacher_auth') === '1') {
-      document.getElementById('authOverlay').style.display = 'none';
-      document.getElementById('mainContent').style.display = 'block';
-    } else {
-      document.getElementById('authOverlay').style.display = 'flex';
-      document.getElementById('mainContent').style.display = 'none';
-      setTimeout(() => document.getElementById('authPassword').focus(), 100);
-    }
-  })();
 </script>
 </body>
 </html>

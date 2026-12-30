@@ -11,6 +11,7 @@
  
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
   
 </head>
 <body>
@@ -244,7 +245,7 @@ function renderLeaderboard(data) {
 
   // Top 10 list
   const medals = ['🥇','🥈','🥉'];
-  const isTeacher = sessionStorage.getItem('teacher_auth') === '1';
+  const isTeacher = !!AppState.isTeacher;
   const listHtml = top10.map((r, i) => {
     const rank = i + 1;
     const clickAttr = rank <= 3
